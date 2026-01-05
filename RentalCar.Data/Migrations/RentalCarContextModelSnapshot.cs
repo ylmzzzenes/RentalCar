@@ -235,14 +235,7 @@ namespace RentalCar.Data.Migrations
                         .HasColumnType("int");
 
                     b.Property<string>("Brand")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
-                    b.Property<string>("Colour")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<DateTime>("CreatedOn")
                         .HasColumnType("datetime2");
@@ -253,23 +246,11 @@ namespace RentalCar.Data.Migrations
                     b.Property<int>("ExternalEquipment")
                         .HasColumnType("int");
 
-                    b.Property<int>("FuelType")
-                        .HasColumnType("int");
-
-                    b.Property<int>("Gear")
-                        .HasColumnType("int");
-
                     b.Property<string>("ImageUrls")
-                        .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<int>("InternalEquipment")
                         .HasColumnType("int");
-
-                    b.Property<string>("Model")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
 
                     b.Property<DateTime>("ModifiedOn")
                         .HasColumnType("datetime2");
@@ -278,22 +259,109 @@ namespace RentalCar.Data.Migrations
                         .HasColumnType("decimal(18,2)");
 
                     b.Property<string>("Plate")
-                        .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<int>("Security")
                         .HasColumnType("int");
 
                     b.Property<string>("Vin")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<decimal>("WeeklyPrice")
                         .HasColumnType("decimal(18,2)");
 
-                    b.Property<DateOnly>("Year")
-                        .HasColumnType("date");
+                    b.Property<string>("aciklama")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("aciklama_kisa")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("cekis")
+                        .HasColumnType("int");
+
+                    b.Property<string>("degisenBoyanan")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("donanimSeviyesi")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal?>("fiyat")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("fiyat_max")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("fiyat_min")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("fiyat_tahmin")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int?>("hasarKaydi")
+                        .HasColumnType("int");
+
+                    b.Property<string>("kasaTipi")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("kilometre")
+                        .HasColumnType("int");
+
+                    b.Property<double?>("lt_100km")
+                        .HasColumnType("float");
+
+                    b.Property<string>("marka")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("model")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("model_adi")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("modelraw")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("motorGuc_hp")
+                        .HasColumnType("int");
+
+                    b.Property<double?>("motorHacmi")
+                        .HasColumnType("float");
+
+                    b.Property<string>("motor_kodu")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("paket")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("renk")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("sahipSayisi")
+                        .HasColumnType("int");
+
+                    b.Property<string>("sanziman_kodu")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("sehir")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("servisGecmisi")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("tork_nm")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("vergi")
+                        .HasColumnType("int");
+
+                    b.Property<int>("vites")
+                        .HasColumnType("int");
+
+                    b.Property<int>("yakitTuru")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("yil")
+                        .HasColumnType("datetime2");
 
                     b.HasKey("Id");
 
