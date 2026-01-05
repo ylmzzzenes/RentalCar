@@ -10,10 +10,10 @@ namespace RentalCar.Data.Enums
     public enum FuelType
     {
         None=0,
-        Diesel=1,
-        Electric=2,
-        Hybrid=4,
-        LPG=8,
-        CNG=16
+        Dizel=1,
+        Elektrik=2,
+        Hibrit=4,
+        Benzin=8,
+        
     }
 }
