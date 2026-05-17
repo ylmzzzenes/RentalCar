@@ -140,6 +140,7 @@ namespace RentalCar
             builder.Services.AddScoped<ICarInteractionService, CarInteractionService>();
             builder.Services.AddScoped<ICarImageStorageService, LocalCarImageStorageService>();
             builder.Services.AddScoped<ICreateCarCommandMapper, CreateCarCommandMapper>();
+
             builder.Services.AddHttpClient(nameof(CarCatalogImageSyncService));
 
             var aiBaseUrl = builder.Configuration["AiApi:BaseUrl"] ?? "http://localhost:8000";
