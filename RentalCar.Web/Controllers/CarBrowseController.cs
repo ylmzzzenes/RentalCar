@@ -5,6 +5,8 @@ using RentalCar.Domain.Entities;
 using RentalCar.Domain.Enums;
 using RentalCar.Infrastructure.Services.Cars;
 using RentalCar.ViewModels;
+using RentalCar.Web.Models.Requests;
+using RentalCar.Web.Services.Cars;
 using System.Security.Claims;
 
 namespace RentalCar.Web.Controllers
@@ -16,19 +18,25 @@ namespace RentalCar.Web.Controllers
         private readonly ICarListingReliabilityService _listingReliabilityService;
         private readonly ICarListingInsightService _listingInsightService;
         private readonly ICarDetailsPageService _carDetailsPageService;
+        private readonly ICarListPageService _carListPageService;
+        private readonly ICarListFilterService _carListFilterService;
 
         public CarBrowseController(
             CarServices carsServices,
             ICarInteractionService carInteractionService,
             ICarListingReliabilityService listingReliabilityService,
             ICarListingInsightService listingInsightService,
-            ICarDetailsPageService carDetailsPageService)
+            ICarDetailsPageService carDetailsPageService,
+            ICarListPageService carListPageService,
+            ICarListFilterService carListFilterService)
         {
             _carsServices = carsServices;
             _carInteractionService = carInteractionService;
             _listingReliabilityService = listingReliabilityService;
             _listingInsightService = listingInsightService;
             _carDetailsPageService = carDetailsPageService;
+            _carListPageService = carListPageService;
+            _carListFilterService = carListFilterService;
         }
     
         [HttpGet]
@@ -59,77 +67,33 @@ namespace RentalCar.Web.Controllers
         string? postedBy,
         CancellationToken cancellationToken = default)
         {
-            var all = await _carsServices.GetAllAsync(cancellationToken);
-            if (all == null)
-                return Problem("Cars is null");
+            var isAdmin = User.IsInRole("Admin");
 
-            var query = all.AsQueryable();
-            if (!User.IsInRole("Admin"))
-                query = query.Where(c => c.IsApproved);
+            var result = await _carListPageService.BuildAsync(isAdmin, cancellationToken);
 
-            if (!string.IsNullOrWhiteSpace(postedBy))
-                query = query.Where(c => c.PostedByUserId == postedBy);
+            var all = result.Cars;
 
-            if (!string.IsNullOrWhiteSpace(searchString))
+            var filter = new CarListFilterRequest
             {
-                var s = searchString.Trim();
+                Brand = brand,
+                Model = model,
+                Renk = renk,
+                City = city,
+                YakitTuru = yakitTuru,
+                Vites = vites,
+                BodyType = bodyType,
+                Yil = yil,
+                MinYil = minYil,
+                MaxYil = maxYil,
+                MinKm = minKm,
+                MaxKm = maxKm,
+                MinFiyat = minFiyat,
+                MaxFiyat = maxFiyat,
+                SearchString = searchString,
+                PostedBy = postedBy
+            };
 
-                query = query.Where(c =>
-                    (c.Brand != null && c.Brand.Contains(s, StringComparison.OrdinalIgnoreCase)) ||
-                    (c.Model != null && c.Model.Contains(s, StringComparison.OrdinalIgnoreCase)) ||
-                    (c.Color != null && c.Color.Contains(s, StringComparison.OrdinalIgnoreCase)) ||
-                    (c.CatalogBrand != null && c.CatalogBrand.Contains(s, StringComparison.OrdinalIgnoreCase)) ||
-                    (c.CatalogModelName != null && c.CatalogModelName.Contains(s, StringComparison.OrdinalIgnoreCase)) ||
-                    (c.TrimPackage != null && c.TrimPackage.Contains(s, StringComparison.OrdinalIgnoreCase)) ||
-                    (c.EngineCode != null && c.EngineCode.Contains(s, StringComparison.OrdinalIgnoreCase))
-                );
-            }
-
-            if (!string.IsNullOrWhiteSpace(brand))
-                query = query.Where(c => c.Brand != null && c.Brand.Contains(brand, StringComparison.OrdinalIgnoreCase));
-
-            if (!string.IsNullOrWhiteSpace(model))
-                query = query.Where(c => c.Model != null && c.Model.Contains(model, StringComparison.OrdinalIgnoreCase));
-
-            if (!string.IsNullOrWhiteSpace(renk))
-                query = query.Where(c => c.Color != null && c.Color.Contains(renk, StringComparison.OrdinalIgnoreCase));
-
-            if (!string.IsNullOrWhiteSpace(city))
-                query = query.Where(c => c.City != null && c.City.Contains(city, StringComparison.OrdinalIgnoreCase));
-
-            if (yakitTuru != null)
-                query = query.Where(c => c.FuelType == yakitTuru);
-
-            if (vites != null)
-                query = query.Where(c => c.Transmission == vites);
-
-            if (bodyType != null)
-                query = query.Where(c => c.BodyType == bodyType);
-
-            if (yil != null)
-                query = query.Where(c => c.ModelYear == yil);
-
-            if (minYil.HasValue)
-                query = query.Where(c => c.ModelYear.HasValue && c.ModelYear.Value >= minYil.Value);
-
-            if (maxYil.HasValue)
-                query = query.Where(c => c.ModelYear.HasValue && c.ModelYear.Value <= maxYil.Value);
-
-            if (minKm.HasValue)
-                query = query.Where(c => c.OdometerKm.HasValue && c.OdometerKm.Value >= minKm.Value);
-
-            if (maxKm.HasValue)
-                query = query.Where(c => c.OdometerKm.HasValue && c.OdometerKm.Value <= maxKm.Value);
-
-            if (minFiyat.HasValue)
-                query = query.Where(c => c.ListedPrice.HasValue && c.ListedPrice.Value >= minFiyat.Value);
-
-            if (maxFiyat.HasValue)
-                query = query.Where(c => c.ListedPrice.HasValue && c.ListedPrice.Value <= maxFiyat.Value);
-
-            var list = query
-                .OrderByDescending(c => c.CreatedOn)
-                .ToList();
+            var list = await _carListFilterService.ApplyAsync(all, filter, cancellationToken);
             var reliability = await _listingReliabilityService.CalculateBatchAsync(list, cancellationToken);
 
             var criteriaSummary =
@@ -188,14 +152,14 @@ namespace RentalCar.Web.Controllers
 
             if (result == null)
                 return NotFound();
-            var insights = await _listingInsightService.GetInsightsAsync(id, userId, cancellationToken);
+          
 
             var model = new CarDetailsViewModel
             {
                 Car = result.Car,
                 Seller = result.Seller,
                 SimilarCars = result.SimilarCars,
-                ListingInsights = insights,
+                ListingInsights = result.ListingInsights,
                 RecommendedCars = result.RecommendedCars,
                 Comments = result.Comments,
                 AverageRating = result.AverageRating,
