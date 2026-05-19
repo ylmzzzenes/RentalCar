@@ -22,6 +22,7 @@ using Serilog;
 using RentalCar.Web;
 using RentalCar.Application.Services.Cars;
 using RentalCar.Web.Mappers;
+using RentalCar.Web.Services.Cars;
 
 namespace RentalCar
 {
@@ -140,6 +141,8 @@ namespace RentalCar
             builder.Services.AddScoped<ICarInteractionService, CarInteractionService>();
             builder.Services.AddScoped<ICarImageStorageService, LocalCarImageStorageService>();
             builder.Services.AddScoped<ICreateCarCommandMapper, CreateCarCommandMapper>();
+            builder.Services.AddScoped<ICarListPageService, CarListPageService>();
+            builder.Services.AddScoped<ICarListFilterService, CarListFilterService>();
 
             builder.Services.AddHttpClient(nameof(CarCatalogImageSyncService));
 
