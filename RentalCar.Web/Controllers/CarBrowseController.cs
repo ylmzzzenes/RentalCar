@@ -2,7 +2,7 @@
 using Microsoft.AspNetCore.Mvc;
 using RentalCar.Application.Abstractions.Services.Cars;
 using RentalCar.Domain.Enums;
-using RentalCar.ViewModels;
+using RentalCar.Web.Mappers;
 using RentalCar.Web.Models.Requests;
 using RentalCar.Web.Services.Cars;
 using System.Security.Claims;
@@ -13,13 +13,16 @@ namespace RentalCar.Web.Controllers
     {
         private readonly ICarDetailsPageService _carDetailsPageService;
         private readonly ICarListPageService _carListPageService;
+        private readonly ICarDetailsViewModelMapper _carDetailsViewModelMapper;
 
         public CarBrowseController(
             ICarDetailsPageService carDetailsPageService,
-            ICarListPageService carListPageService)
+            ICarListPageService carListPageService,
+            ICarDetailsViewModelMapper carDetailsViewModelMapper)
         {
             _carDetailsPageService = carDetailsPageService;
             _carListPageService = carListPageService;
+            _carDetailsViewModelMapper = carDetailsViewModelMapper;
         }
     
         [HttpGet]
@@ -92,26 +95,8 @@ namespace RentalCar.Web.Controllers
 
             if (result == null)
                 return NotFound();
-          
 
-            var model = new CarDetailsViewModel
-            {
-                Car = result.Car,
-                Seller = result.Seller,
-                SimilarCars = result.SimilarCars,
-                ListingInsights = result.ListingInsights,
-                RecommendedCars = result.RecommendedCars,
-                Comments = result.Comments,
-                AverageRating = result.AverageRating,
-                RatingCount = result.RatingCount,
-                CurrentUserRating = result.CurrentUserRating,
-                IsFavorite = result.IsFavorite,
-                ReliabilityScore = result.ReliabilityScore,
-                ReliabilityLabel = result.ReliabilityLabel,
-                ReliabilityTrustLevelTr = result.ReliabilityTrustLevelTr,
-                ReliabilityExplanation = result.ReliabilityExplanation,
-                ReliabilityFactors = result.ReliabilityFactors
-            };
+            var model = _carDetailsViewModelMapper.Map(result);
 
             return View(model);
         }

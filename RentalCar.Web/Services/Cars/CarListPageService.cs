@@ -1,4 +1,4 @@
-﻿using RentalCar.Infrastructure.Services.Cars;
+﻿using RentalCar.Application.Abstractions.Services.Cars;
 using RentalCar.ViewModels;
 using RentalCar.Web.Models.Requests;
 
@@ -6,18 +6,18 @@ namespace RentalCar.Web.Services.Cars;
 
 public class CarListPageService : ICarListPageService
 {
-    private readonly CarServices _carsServices;
+    private readonly ICarReadService _carReadService;
     private readonly ICarListFilterService _carListFilterService;
     private readonly ICarListRecommendationService _carListRecommendationService;
     private readonly ICarListReliabilityService _carListReliabilityService;
 
     public CarListPageService(
-        CarServices carsServices,
+        ICarReadService carReadService,
         ICarListFilterService carListFilterService,
         ICarListRecommendationService carListRecommendationService,
         ICarListReliabilityService carListReliabilityService)
     {
-        _carsServices = carsServices;
+        _carReadService = carReadService;
         _carListFilterService = carListFilterService;
         _carListRecommendationService = carListRecommendationService;
         _carListReliabilityService = carListReliabilityService;
@@ -28,7 +28,7 @@ public class CarListPageService : ICarListPageService
         bool isAdmin,
         CancellationToken cancellationToken = default)
     {
-        var cars = await _carsServices.GetAllAsync(cancellationToken);
+        var cars = await _carReadService.GetAllAsync(cancellationToken);
 
         if (!isAdmin)
             cars = cars.Where(x => x.IsApproved).ToList();
