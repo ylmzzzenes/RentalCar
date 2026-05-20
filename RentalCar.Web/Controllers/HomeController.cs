@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using System.Diagnostics;
 using RentalCar.Domain.Enums;
-using RentalCar.Infrastructure.Services.Cars;
 using RentalCar.Models;
 using RentalCar.Application.Abstractions.Services.Cars;
 using RentalCar.Application.Contracts.Cars;
@@ -13,16 +12,16 @@ namespace RentalCar.Controllers;
 [Authorize]
 public class HomeController : Controller
 {
-    private readonly CarServices _carsServices;
+    private readonly ICarReadService _carReadService;
     private readonly ICarAppService _carAppService;
     private readonly ICarListingReliabilityService _listingReliabilityService;
 
     public HomeController(
-        CarServices carServices,
+        ICarReadService carReadService,
         ICarAppService carAppService,
         ICarListingReliabilityService listingReliabilityService)
     {
-        _carsServices = carServices;
+        _carReadService = carReadService;
         _carAppService = carAppService;
         _listingReliabilityService = listingReliabilityService;
     }
@@ -92,7 +91,7 @@ public class HomeController : Controller
     [AllowAnonymous]
     public async Task<IActionResult> Index(CancellationToken cancellationToken = default)
     {
-        var vitrinArabalar = await _carsServices.GetRandomAsync(5, cancellationToken);
+        var vitrinArabalar = await _carReadService.GetRandomAsync(5, cancellationToken);
         return View(vitrinArabalar);
     }
 
@@ -134,7 +133,7 @@ public class HomeController : Controller
         string? searchString,
         CancellationToken cancellationToken = default)
     {
-        var all = await _carsServices.GetAllAsync(cancellationToken);
+        var all = await _carReadService.GetAllAsync(cancellationToken);
         if (all == null)
             return Problem("Cars is null");
 

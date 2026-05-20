@@ -17,20 +17,20 @@ namespace RentalCar.Infrastructure.Services.Cars
     public sealed class CarInteractionService : ICarInteractionService
     {
         private readonly RentalCarContext _context;
-        private readonly CarServices _carServices;
+        private readonly ICarReadService _carReadService;
         private readonly IHttpClientFactory _httpClientFactory;
         private readonly OpenAiOptions _openAiOptions;
         private readonly ILogger<CarInteractionService> _logger;
 
         public CarInteractionService(
             RentalCarContext context,
-            CarServices carServices,
+            ICarReadService carReadService,
             IHttpClientFactory httpClientFactory,
             IOptions<OpenAiOptions> openAiOptions,
             ILogger<CarInteractionService> logger)
         {
             _context = context;
-            _carServices = carServices;
+            _carReadService = carReadService;
             _httpClientFactory = httpClientFactory;
             _openAiOptions = openAiOptions.Value;
             _logger = logger;
@@ -54,7 +54,7 @@ namespace RentalCar.Infrastructure.Services.Cars
 
         public async Task<CarDetailsDto?> GetCarDetailAsync(int CarId, string? userId, bool isAdmin, CancellationToken cancellationToken = default)
         {
-            var car = await _carServices.GetByIdAsync(CarId, cancellationToken);
+            var car = await _carReadService.GetByIdAsync(CarId, cancellationToken);
             if (car == null) return null;
 
             if (!car.IsApproved && !isAdmin) return null;

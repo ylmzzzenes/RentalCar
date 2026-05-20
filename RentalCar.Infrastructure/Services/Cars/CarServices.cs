@@ -1,10 +1,11 @@
 using Microsoft.EntityFrameworkCore;
+using RentalCar.Application.Abstractions.Services.Cars;
 using RentalCar.Domain.Entities;
 using RentalCar.Infrastructure.Persistence.Context;
 
 namespace RentalCar.Infrastructure.Services.Cars;
 
-public class CarServices
+public class CarServices : ICarReadService, ICarWriteService
 {
     private readonly RentalCarContext _context;
 
