@@ -144,6 +144,7 @@ namespace RentalCar
             builder.Services.AddScoped<ICarListPageService, CarListPageService>();
             builder.Services.AddScoped<ICarListFilterService, CarListFilterService>();
             builder.Services.AddScoped<ICarListRecommendationService, CarListRecommendationService>();
+            builder.Services.AddScoped<ICarListReliabilityService, CarListReliabilityService>();
 
             builder.Services.AddHttpClient(nameof(CarCatalogImageSyncService));
 
