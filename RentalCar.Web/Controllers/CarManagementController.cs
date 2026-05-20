@@ -2,40 +2,39 @@
 using Microsoft.AspNetCore.Mvc;
 using RentalCar.Application.Abstractions.Services.Cars;
 using RentalCar.Application.Contracts.Cars;
-using RentalCar.Application.Services.Cars;
 using RentalCar.Domain.Entities;
-using RentalCar.Infrastructure.Services.Cars;
 using RentalCar.Web.Mappers;
 using RentalCar.Web.Models.Requests;
-using System.Collections.Generic;
 using System.Security.Claims;
-using System.Threading;
 
 namespace RentalCar.Web.Controllers
 {
     public class CarManagementController : Controller
     {
-        private readonly CarServices _carsServices;
+        private readonly ICarReadService _carReadService;
+        private readonly ICarWriteService _carWriteService;
         private readonly ICarAppService _carAppService;
         private readonly ICarListingReliabilityService _listingReliabilityService;
         private readonly ICarImageStorageService _carImageStorageService;
         private readonly ICreateCarCommandMapper _createCarCommandMapper;
-        private readonly IWebHostEnvironment _environment;
+        private readonly ICarListingQualityService _listingQualityService;
 
         public CarManagementController(
-            CarServices carsServices,
+            ICarReadService carReadService,
+            ICarWriteService carWriteService,
             ICarAppService carAppService,
             ICarListingReliabilityService listingReliabilityService,
-            IWebHostEnvironment environment,
             ICarImageStorageService carImageStorageService,
-            ICreateCarCommandMapper createCarCommandMapper)
+            ICreateCarCommandMapper createCarCommandMapper,
+            ICarListingQualityService listingQualityService)
         {
-            _carsServices = carsServices;
+            _carReadService = carReadService;
+            _carWriteService = carWriteService;
             _carAppService = carAppService;
             _listingReliabilityService = listingReliabilityService;
-            _environment = environment;
             _carImageStorageService = carImageStorageService;
             _createCarCommandMapper = createCarCommandMapper;
+            _listingQualityService = listingQualityService;
         }
         [Authorize]
         public IActionResult Index() => View(CreateCarFormDefaults.Create());
@@ -77,11 +76,12 @@ namespace RentalCar.Web.Controllers
 
             var newCar = prepareResult.Data;
             newCar.PostedByUserId = userId;
-            await _carsServices.CreateAsync(newCar);
+            await _carWriteService.CreateAsync(newCar);
             var reliability = await _listingReliabilityService.CalculateAsync(newCar, HttpContext.RequestAborted);
+            var quality = await _listingQualityService.AnalyzeAsync(newCar, HttpContext.RequestAborted);
             TempData["CreateSuccess"] = "Arac ilani olusturuldu.";
             TempData["CreateAiSummary"] =
-                $"AI Fiyat: {newCar.PredictedPriceMid:N0} TL | Güven skoru: {reliability.Score}/100 — {reliability.TrustLevelTr}";
+                $"AI Fiyat: {newCar.PredictedPriceMid:N0} TL | Güven: {reliability.Score}/100 — {reliability.TrustLevelTr} | İlan kalitesi: {quality.OverallScore}/100 ({quality.QualityLabelTr})";
             return RedirectToAction("Details", "CarBrowse", new { id = newCar.Id });
         }
 
@@ -92,7 +92,7 @@ namespace RentalCar.Web.Controllers
         [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Edit(int id, CancellationToken cancellationToken = default)
         {
-            var car = await _carsServices.GetByIdAsync(id, cancellationToken);
+            var car = await _carReadService.GetByIdAsync(id, cancellationToken);
             if (car == null) return NotFound();
             return View(car);
         }
@@ -104,7 +104,7 @@ namespace RentalCar.Web.Controllers
             if (!ModelState.IsValid)
                 return View(posted);
 
-            var existing = await _carsServices.GetByIdAsync(posted.Id, cancellationToken);
+            var existing = await _carReadService.GetByIdAsync(posted.Id, cancellationToken);
             if (existing == null)
                 return NotFound();
 
@@ -134,7 +134,7 @@ namespace RentalCar.Web.Controllers
             existing.ImageUrls = posted.ImageUrls;
             existing.ModifiedOn = DateTime.Now;
 
-            await _carsServices.UpdateAsync(existing, cancellationToken);
+            await _carWriteService.UpdateAsync(existing, cancellationToken);
 
             return RedirectToAction("List", "CarBrowse");
         }
@@ -143,7 +143,7 @@ namespace RentalCar.Web.Controllers
         [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken = default)
         {
-            var car = await _carsServices.GetByIdAsync(id, cancellationToken);
+            var car = await _carReadService.GetByIdAsync(id, cancellationToken);
             if (car == null) return NotFound();
             return View(car);
         }
@@ -152,7 +152,7 @@ namespace RentalCar.Web.Controllers
         [Authorize(Roles = "Admin")]
         public async Task<IActionResult> DeleteConfirm(int id, CancellationToken cancellationToken = default)
         {
-            var success = await _carsServices.DeleteAsync(id, cancellationToken);
+            var success = await _carWriteService.DeleteAsync(id, cancellationToken);
             if (!success) return NotFound();
             return RedirectToAction("List", "CarBrowse");
         }
