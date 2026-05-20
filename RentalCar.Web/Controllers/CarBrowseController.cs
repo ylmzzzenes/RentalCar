@@ -20,6 +20,7 @@ namespace RentalCar.Web.Controllers
         private readonly ICarDetailsPageService _carDetailsPageService;
         private readonly ICarListPageService _carListPageService;
         private readonly ICarListFilterService _carListFilterService;
+        private readonly ICarListRecommendationService _carListRecommendationService;
 
         public CarBrowseController(
             CarServices carsServices,
@@ -28,7 +29,8 @@ namespace RentalCar.Web.Controllers
             ICarListingInsightService listingInsightService,
             ICarDetailsPageService carDetailsPageService,
             ICarListPageService carListPageService,
-            ICarListFilterService carListFilterService)
+            ICarListFilterService carListFilterService,
+            ICarListRecommendationService carListRecommendationService)
         {
             _carsServices = carsServices;
             _carInteractionService = carInteractionService;
@@ -37,6 +39,7 @@ namespace RentalCar.Web.Controllers
             _carDetailsPageService = carDetailsPageService;
             _carListPageService = carListPageService;
             _carListFilterService = carListFilterService;
+            _carListRecommendationService = carListRecommendationService;
         }
     
         [HttpGet]
@@ -99,13 +102,16 @@ namespace RentalCar.Web.Controllers
             var criteriaSummary = filter.ToCriteriaSummary();
             var hasFilterCriteria = filter.HasFilterCriteria();
 
-            var recommendationCandidates = all
-                .Where(c => User.IsInRole("Admin") || c.IsApproved)
-                .Where(c => list.All(x => x.Id != c.Id))
-                .ToList();
-            ViewBag.RecommendedCars = hasFilterCriteria
-                ? await _carInteractionService.RecommendByCriteriaAsync(recommendationCandidates, criteriaSummary, maxCount: 6, cancellationToken)
-                : new List<Car>();
+            var recommendedCars = await _carListRecommendationService.BuildRecommendationsAsync(
+                all,
+                list,
+                isAdmin,
+                hasFilterCriteria,
+                criteriaSummary,
+                maxCount: 6,
+                cancellationToken);
+
+            ViewBag.RecommendedCars = recommendedCars;
 
             ViewBag.Brand = brand;
             ViewBag.Model = model;
