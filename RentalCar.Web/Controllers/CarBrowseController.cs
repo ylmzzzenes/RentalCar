@@ -96,18 +96,8 @@ namespace RentalCar.Web.Controllers
             var list = await _carListFilterService.ApplyAsync(all, filter, cancellationToken);
             var reliability = await _listingReliabilityService.CalculateBatchAsync(list, cancellationToken);
 
-            var criteriaSummary =
-                $"marka:{brand ?? "-"}, model:{model ?? "-"}, renk:{renk ?? "-"}, sehir:{city ?? "-"}, yakit:{yakitTuru?.ToString() ?? "-"}, vites:{vites?.ToString() ?? "-"}, kasa:{bodyType?.ToString() ?? "-"}, yil:{yil?.ToString() ?? "-"}, minYil:{minYil?.ToString() ?? "-"}, maxYil:{maxYil?.ToString() ?? "-"}, minKm:{minKm?.ToString() ?? "-"}, maxKm:{maxKm?.ToString() ?? "-"}, minFiyat:{minFiyat?.ToString() ?? "-"}, maxFiyat:{maxFiyat?.ToString() ?? "-"}, arama:{searchString ?? "-"}";
-            var hasFilterCriteria =
-                !string.IsNullOrWhiteSpace(searchString) ||
-                !string.IsNullOrWhiteSpace(brand) ||
-                !string.IsNullOrWhiteSpace(model) ||
-                !string.IsNullOrWhiteSpace(renk) ||
-                !string.IsNullOrWhiteSpace(city) ||
-                yakitTuru.HasValue || vites.HasValue || bodyType.HasValue ||
-                yil.HasValue || minYil.HasValue || maxYil.HasValue ||
-                minKm.HasValue || maxKm.HasValue ||
-                minFiyat.HasValue || maxFiyat.HasValue;
+            var criteriaSummary = filter.ToCriteriaSummary();
+            var hasFilterCriteria = filter.HasFilterCriteria();
 
             var recommendationCandidates = all
                 .Where(c => User.IsInRole("Admin") || c.IsApproved)
