@@ -20,4 +20,24 @@ public class CarListFilterRequest
     public decimal? MaxFiyat { get; set; }
     public string? SearchString { get; set; }
     public string? PostedBy { get; set; }
+
+    public bool HasFilterCriteria() =>
+        !string.IsNullOrWhiteSpace(SearchString) ||
+        !string.IsNullOrWhiteSpace(Brand) ||
+        !string.IsNullOrWhiteSpace(Model) ||
+        !string.IsNullOrWhiteSpace(Renk) ||
+        !string.IsNullOrWhiteSpace(City) ||
+        YakitTuru.HasValue ||
+        Vites.HasValue ||
+        BodyType.HasValue ||
+        Yil.HasValue ||
+        MinYil.HasValue ||
+        MaxYil.HasValue ||
+        MinKm.HasValue ||
+        MaxKm.HasValue ||
+        MinFiyat.HasValue ||
+        MaxFiyat.HasValue;
+
+    public string ToCriteriaSummary() =>
+        $"marka:{Brand ?? "-"}, model:{Model ?? "-"}, renk:{Renk ?? "-"}, sehir:{City ?? "-"}, yakit:{YakitTuru?.ToString() ?? "-"}, vites:{Vites?.ToString() ?? "-"}, kasa:{BodyType?.ToString() ?? "-"}, yil:{Yil?.ToString() ?? "-"}, minYil:{MinYil?.ToString() ?? "-"}, maxYil:{MaxYil?.ToString() ?? "-"}, minKm:{MinKm?.ToString() ?? "-"}, maxKm:{MaxKm?.ToString() ?? "-"}, minFiyat:{MinFiyat?.ToString() ?? "-"}, maxFiyat:{MaxFiyat?.ToString() ?? "-"}, arama:{SearchString ?? "-"}";
 }
