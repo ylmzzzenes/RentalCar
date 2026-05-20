@@ -1,6 +1,6 @@
 namespace RentalCar.Application.Contracts.Cars;
 
-/// <summary>LLM ile üretilen ilan içgörüsü (satın alma / kiralama).</summary>
+/// <summary>LLM ile üretilen ilan içgörüsü (satın alma odaklı).</summary>
 public sealed class CarListingInsightResult
 {
     public bool UsedLlm { get; init; }

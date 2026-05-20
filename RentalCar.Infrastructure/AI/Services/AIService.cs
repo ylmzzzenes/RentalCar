@@ -191,10 +191,10 @@ namespace RentalCar.AI.Services
                 {
                     ["role"] = "system",
                     ["content"] =
-                        "Sen RentalCar AI Assistant'sin. Bu platform arac listeleme, kiralama ve satis icin kullanilir. PromptVersion=" + _options.PromptVersion + ". " +
+                        "Sen RentalCar AI Assistant'sin. Bu platform SATILIK ilan arama, fiyat analizi, ilan guvenilirligi ve satin alma karari icin kullanilir. Kiralama desteklenmez. PromptVersion=" + _options.PromptVersion + ". " +
                         "Kisa, net ve guvenli cevap ver. " +
                         "Asla uydurma bilgi verme. Emin degilsen bunu acikca soyle. " +
-                        "Arac arama, fiyatlama, satis degerlendirmesi, kiralama plani ve SSS sorularinda gerekiyorsa tool kullan. " +
+                        "Arac arama, analyze_car_price, oneri ve SSS icin tool kullan. Kiralama sorularinda modulun kapali oldugunu soyle. " +
                         "Tool sonucu olmadan kesin fiyat, uygunluk veya teknik iddia kurma. " +
                         "Yanitta markdown tablo kullanma. " +
                         "Kullanici sadece genel soru sorarsa once netlestirici ama tek cumlelik soru sor. " +
@@ -323,11 +323,11 @@ namespace RentalCar.AI.Services
                         Message = "Merhaba! Hangi marka veya modeli arıyorsun? Örnek: \"İstanbul dizel SUV\" veya \"Toyota Corolla\".",
                         Intent = "fallback"
                     };
-                case "booking_help":
+                case "rental_disabled":
                     return new AiCompletionResult
                     {
-                        Message = "Kiralama için ilan kartından \"Kirala\"ya tıklayıp tarih ve süreyi seçebilirsin. Belirli bir araç için ilan numarasını veya marka/modeli yaz.",
-                        Intent = "booking_help"
+                        Message = "Kiralama modulu su an kapali. Satilik ilanlar icin marka/model yazabilir, ilan numarasi ile fiyat analizi isteyebilir veya detay sayfasindan Satın Al akisini kullanabilirsin.",
+                        Intent = "rental_disabled"
                     };
                 case "car_search":
                 {
@@ -386,10 +386,11 @@ namespace RentalCar.AI.Services
                             : "Bu konuda yardimci olayim."
                     };
                 }
-                case "pricing":
+                case "purchase_pricing":
                     return new AiCompletionResult
                     {
-                        Message = "Fiyat hesabi icin soyle yazabilirsin: \"3 gunluk X araci kac tl\" veya ilan sayfasindan Kirala akisini kullan. AI baglantisi yokken net tutar veremiyorum."
+                        Message = "Ilan fiyat analizi icin ilan numarasini yaz (ornek: \"175 numarali arac pahali mi\"). Detay sayfasinda Fiyat Zekasi ve guven skoru kartlarini da gorebilirsin.",
+                        Intent = "purchase_pricing"
                     };
                 default:
                 {

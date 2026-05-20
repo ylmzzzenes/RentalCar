@@ -14,7 +14,7 @@ using RentalCar.Infrastructure.Persistence.Context;
 namespace RentalCar.Infrastructure.Services.Cars;
 
 /// <summary>
-/// Favoriler, kiralama / satın alma geçmişi ve ilan verisine göre LLM ile satın alma & kiralama önerisi.
+/// Favoriler, satın alma geçmişi ve ilan verisine göre LLM ile satın alma önerisi.
 /// </summary>
 public sealed class CarListingInsightService : ICarListingInsightService
 {
@@ -124,7 +124,6 @@ public sealed class CarListingInsightService : ICarListingInsightService
             .Take(8)
             .ToListAsync(ct);
 
-        var rentalCount = await _db.Rentals.AsNoTracking().CountAsync(r => r.UserId == userId, ct);
         var purchaseCount = await _db.Purchases.AsNoTracking().CountAsync(p => p.UserId == userId, ct);
 
         var minP = car.ListedPrice.HasValue ? car.ListedPrice.Value * 0.85m : 0;
@@ -133,7 +132,6 @@ public sealed class CarListingInsightService : ICarListingInsightService
         return $"""
             favori_sayisi: {favCount}
             favori_markalar: {string.Join(", ", favBrands)}
-            gecmis_kiralama: {rentalCount}
             gecmis_satin_alma: {purchaseCount}
             fiyat_araligi_tl: {minP:N0} - {maxP:N0} (ilan fiyatına göre ±%15)
             """;
@@ -145,7 +143,7 @@ public sealed class CarListingInsightService : ICarListingInsightService
             """{"ozet":"tek cümle genel görüş","alinir_mi":"bu araç alınır mı — kısa net cevap","fiyat_degerlendirme":"pahalı mı uygun mu — 1-2 cümle","neden":"bu önerinin gerekçesi","maddeler":["madde1","madde2","madde3"],"alternatifler":["alternatif1","alternatif2"]}""";
 
         var prompt = $"""
-            Sen Türkiye ikinci el araç pazarı uzmanısın. Kullanıcıya hem SATIN ALMA hem KİRALAMA kararı için kısa, güvenilir öneri ver.
+            Sen Türkiye ikinci el araç pazarı uzmanısın. Kullanıcıya SATIN ALMA kararı için kısa, güvenilir öneri ver. Kiralama desteklenmiyor.
             Yanıtını SADECE geçerli JSON olarak ver (başka metin yok). Şema:
             {jsonSchema}
 
@@ -170,7 +168,7 @@ public sealed class CarListingInsightService : ICarListingInsightService
             - "alinir_mi" ve "fiyat_degerlendirme" alanlarını mutlaka doldur.
             - "neden" alanında hangi sinyallere dayandığını (fiyat, km, yaş, yakıt, satıcı tipi) kısaca yaz.
             - Fiyatı ilan ve tahminle karşılaştır; çok yüksek/düşükse belirt.
-            - Kiralama için: günlük fiyat yoksa ilan fiyatından türetilmiş günlük değeri kabaca yorumla.
+            - Fiyatı ilan, tahmin bandı ve piyasa kıyası ile değerlendir; güven skoru ve ilan kalitesine atıf yap.
             - Alternatifler: benzer segmentte 1-2 mantıklı seçenek tarzı (model önerisi, somut başka ilan yok).
             - Türkçe, net, abartısız.
             """;
@@ -265,12 +263,11 @@ public sealed class CarListingInsightService : ICarListingInsightService
         else
             bullets.Add("Fiyat karşılaştırması için yeterli veri yok; benzer ilanları inceleyin.");
 
-        bullets.Add(car.DailyPrice > 0
-            ? $"Kiralama için günlük taban fiyat yaklaşık {car.DailyPrice:N0} TL (ilan üzerinden hesaplanmış olabilir)."
-            : "Kiralama fiyatı tanımlı değilse günlük ücret ilan fiyatından türetilmiş olabilir; net bilgi için ilan sahibine sorun.");
+        if (car.PredictedPriceMid is > 0 && listed > 0)
+            bullets.Add($"Tahmini piyasa değeri (orta): {car.PredictedPriceMid:N0} TL.");
 
         var rationale = string.IsNullOrWhiteSpace(userContext) || userContext.Contains("oturumu yok", StringComparison.OrdinalIgnoreCase)
-            ? "Kural tabanlı özet: ilan fiyatı, tahmini değer ve kiralama alanları kullanıldı. Giriş yaparak profil sinyalleri eklenebilir."
+            ? "Kural tabanlı özet: ilan fiyatı ve tahmini piyasa değeri kullanıldı. Giriş yaparak profil sinyalleri eklenebilir."
             : "Kural tabanlı özet: ilan verisi ile birlikte favori ve geçmiş özetiniz modele iletilirdi (API kapalıysa bu metin kullanılır).";
 
         bullets.Add(string.IsNullOrWhiteSpace(userContext) || userContext.Contains("oturumu yok", StringComparison.OrdinalIgnoreCase)

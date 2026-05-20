@@ -2,30 +2,26 @@ using System.Text.Json;
 using RentalCar.Application.Abstractions.AI;
 using RentalCar.Application.Abstractions.Services.Cars;
 using RentalCar.Application.AI.Models;
-using RentalCar.Domain.Enums;
 
 namespace RentalCar.AI.Services
 {
     public class ToolLayerService : IToolLayerService
     {
-        private readonly IRentalService _rentalService;
+        private readonly IRentalService _listingSearchService;
         private readonly IRecommendationService _recommendationService;
-        private readonly IPricingService _pricingService;
         private readonly IFaqService _faqService;
         private readonly ICarInteractionService _carInteractionService;
         private readonly ICarPriceInsightService _priceInsightService;
 
         public ToolLayerService(
-            IRentalService rentalService,
+            IRentalService listingSearchService,
             IRecommendationService recommendationService,
-            IPricingService pricingService,
             IFaqService faqService,
             ICarInteractionService carInteractionService,
             ICarPriceInsightService priceInsightService)
         {
-            _rentalService = rentalService;
+            _listingSearchService = listingSearchService;
             _recommendationService = recommendationService;
-            _pricingService = pricingService;
             _faqService = faqService;
             _carInteractionService = carInteractionService;
             _priceInsightService = priceInsightService;
@@ -35,22 +31,20 @@ namespace RentalCar.AI.Services
         {
             var tools = new object[]
             {
-                BuildTool("search_cars", "Sehir, fiyat, arac tipi, yakit ve MARKA/MODEL (query) ile arac arar. Kullanici marka veya model soylediyse mutlaka query alanina yaz.", new
+                BuildTool("search_cars", "Sehir, fiyat, arac tipi, yakit ve MARKA/MODEL (query) ile satilik ilan arar. Kullanici marka veya model soylediyse mutlaka query alanina yaz.", new
                 {
                     type = "object",
                     properties = new
                     {
                         query = new { type = "string", description = "Marka, model, seri veya kullanici cumlesinden anahtar kelimeler (or. Toyota Corolla, BMW 320)" },
                         city = new { type = "string" },
-                        start_date = new { type = "string", description = "YYYY-MM-DD" },
-                        end_date = new { type = "string", description = "YYYY-MM-DD" },
                         min_price = new { type = "number" },
                         max_price = new { type = "number" },
                         vehicle_type = new { type = "string" },
                         fuel_type = new { type = "string" }
                     }
                 }),
-                BuildTool("get_car_detail", "Arac detayini getirir.", new
+                BuildTool("get_car_detail", "Ilan detayini getirir (ilan fiyati, tahmin, teknik ozet).", new
                 {
                     type = "object",
                     properties = new
@@ -59,7 +53,7 @@ namespace RentalCar.AI.Services
                     },
                     required = new[] { "car_id" }
                 }),
-                BuildTool("recommend_cars", "Kullanici tercihine gore arac onerir.", new
+                BuildTool("recommend_cars", "Kullanici tercihine gore satilik arac onerir.", new
                 {
                     type = "object",
                     properties = new
@@ -70,18 +64,7 @@ namespace RentalCar.AI.Services
                         max_price = new { type = "number" }
                     }
                 }),
-                BuildTool("calculate_rental_price", "Kiralama bedeli ve en uygun plani hesaplar.", new
-                {
-                    type = "object",
-                    properties = new
-                    {
-                        car_id = new { type = "integer" },
-                        rental_type = new { type = "string", description = "Daily, Weekly, Monthly, LongTerm" },
-                        duration = new { type = "number" }
-                    },
-                    required = new[] { "car_id", "rental_type", "duration" }
-                }),
-                BuildTool("faq_search", "Sik sorulan sorularda cevap arar.", new
+                BuildTool("faq_search", "Sik sorulan sorularda cevap arar (satin alma, ilan, guven).", new
                 {
                     type = "object",
                     properties = new
@@ -90,7 +73,7 @@ namespace RentalCar.AI.Services
                     },
                     required = new[] { "question" }
                 }),
-                BuildTool("analyze_car_price", "Bir ilanin fiyatinin piyasaya gore durumunu analiz eder (pahali mi, ucuz mu).", new
+                BuildTool("analyze_car_price", "Bir ilanin fiyatinin piyasaya gore durumunu analiz eder (pahali mi, ucuz mu, onerilen fiyat).", new
                 {
                     type = "object",
                     properties = new
@@ -120,7 +103,7 @@ namespace RentalCar.AI.Services
                     var minPrice = GetDecimal(root, "min_price");
                     var maxPrice = GetDecimal(root, "max_price");
 
-                    var cars = await _rentalService.SearchCarsAsync(searchQuery, city, vehicleType, minPrice, maxPrice, fuelType, cancellationToken);
+                    var cars = await _listingSearchService.SearchCarsAsync(searchQuery, city, vehicleType, minPrice, maxPrice, fuelType, cancellationToken);
                     var payload = new { count = cars.Count, cars };
 
                     return new ToolExecutionResult
@@ -142,7 +125,7 @@ namespace RentalCar.AI.Services
                 case "get_car_detail":
                 {
                     var carId = GetInt(root, "car_id");
-                    var detail = await _rentalService.GetCarDetailAsync(carId, cancellationToken);
+                    var detail = await _listingSearchService.GetCarDetailAsync(carId, cancellationToken);
                     return new ToolExecutionResult
                     {
                         ToolName = toolName,
@@ -166,19 +149,15 @@ namespace RentalCar.AI.Services
                     };
                 }
                 case "calculate_rental_price":
-                {
-                    var carId = GetInt(root, "car_id");
-                    var rentalTypeText = GetString(root, "rental_type") ?? "Daily";
-                    var rentalType = Enum.TryParse<RentalType>(rentalTypeText, true, out var parsedType) ? parsedType : RentalType.Daily;
-                    var duration = GetDecimal(root, "duration") ?? 1;
-                    var pricing = await _pricingService.CalculateRentalPriceAsync(carId, rentalType, duration, cancellationToken);
-
                     return new ToolExecutionResult
                     {
                         ToolName = toolName,
-                        ResultJson = JsonSerializer.Serialize(pricing)
+                        ResultJson = JsonSerializer.Serialize(new
+                        {
+                            supported = false,
+                            message = "Kiralama modulu devre disi. Ilan fiyati icin analyze_car_price veya ilan detay sayfasini kullanin."
+                        })
                     };
-                }
                 case "faq_search":
                 {
                     var question = GetString(root, "question") ?? string.Empty;

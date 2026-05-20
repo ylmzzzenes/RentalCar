@@ -128,13 +128,14 @@ public class RentalService : IRentalService
             carId = car.Id,
             title = BuildTitle(car),
             city = car.City,
-            dailyPrice = car.DailyPrice,
-            weeklyPrice = car.WeeklyPrice,
-            monthlyPrice = car.MonthlyPrice,
             listedPrice = car.ListedPrice,
+            predictedPriceMin = car.PredictedPriceMin,
+            predictedPriceMid = car.PredictedPriceMid,
+            predictedPriceMax = car.PredictedPriceMax,
             fuelType = car.FuelType.ToString(),
             bodyType = car.BodyType.ToString(),
-            description = car.ShortDescription ?? car.FullDescription
+            description = car.ShortDescription ?? car.FullDescription,
+            note = "Kiralama modulu devre disi; satin alma ve fiyat analizi odakli ilan."
         };
     }
 
@@ -146,8 +147,8 @@ public class RentalService : IRentalService
             CarId = car.Id,
             Title = BuildTitle(car),
             City = car.City,
-            Price = car.ListedPrice ?? car.DailyPrice,
-            PriceUnit = "TL/gun",
+            Price = car.ListedPrice ?? car.PredictedPriceMid ?? car.DailyPrice,
+            PriceUnit = "TL",
             ImageUrl = firstImage is null
                 ? null
                 : (firstImage.StartsWith("http", StringComparison.OrdinalIgnoreCase)

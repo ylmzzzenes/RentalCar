@@ -14,14 +14,14 @@ namespace RentalCar.AI.Services
             if (ContainsAny(normalized, "sss", "iade", "iptal", "sigorta", "ehliyet", "depozito", "hasar kaydi"))
                 return "faq";
 
-            if (ContainsAny(normalized, "rezerv", "book"))
-                return "booking_help";
+            if (ContainsAny(normalized, "rezerv", "book", "kirala", "kiralik", "kiralama", "rent"))
+                return "rental_disabled";
 
-            if (ContainsAny(normalized, "oner", "tavsiye", "en mantikli", "bana ne alayim", "ne alayim"))
+            if (ContainsAny(normalized, "oner", "tavsiye", "en mantikli", "bana ne alayim", "ne alayim", "alinir mi", "satin al"))
                 return "recommendation";
 
-            if (IsPricingIntent(normalized))
-                return "pricing";
+            if (IsPurchasePricingIntent(normalized))
+                return "purchase_pricing";
 
             if (IsCarSearchIntent(normalized))
                 return "car_search";
@@ -32,11 +32,11 @@ namespace RentalCar.AI.Services
         private static bool IsSmallTalk(string n)
             => n.Length <= 12 && ContainsAny(n, "merhaba", "selam", "slm", "hey", "hi", "hello", "yardim", "yardım", "nasilsin", "nasılsın", "tesekkur", "teşekkür", "sagol", "sağol");
 
-        private static bool IsPricingIntent(string n)
+        private static bool IsPurchasePricingIntent(string n)
         {
-            if (ContainsAny(n, "hesapla", "kaç tl", "kac tl", "ne kadar tutar", "toplam tutar", "gunluk ucret", "günlük ücret", "haftalik fiyat", "aylik fiyat"))
+            if (ContainsAny(n, "pahali", "pahalı", "ucuz", "uygun mu", "fiyat analiz", "piyasa", "karsilastir", "karşılaştır", "tahmin", "deger", "değer"))
                 return true;
-            if (ContainsAny(n, "depozito", "maliyet", "ucret hesap", "ücret hesap"))
+            if (ContainsAny(n, "kac tl", "kaç tl", "ne kadar", "ilan fiyat", "listed"))
                 return true;
             return false;
         }

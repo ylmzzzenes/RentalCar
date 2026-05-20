@@ -30,7 +30,6 @@ public static class AiServicesExtensions
         services.AddScoped<IToolLayerService, ToolLayerService>();
         services.AddScoped<IRentalService, RentalService>();
         services.AddScoped<IRecommendationService, RecommendationService>();
-        services.AddScoped<IPricingService, PricingService>();
         services.AddScoped<IFaqService, FaqService>();
 
         services.AddHttpClient(nameof(CarCatalogImageSyncService));

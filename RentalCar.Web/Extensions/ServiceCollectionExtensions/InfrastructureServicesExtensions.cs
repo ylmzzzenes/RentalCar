@@ -5,8 +5,6 @@ using RentalCar.Infrastructure.Persistence.Context;
 using RentalCar.Infrastructure.Services.Cars;
 using RentalCar.Infrastructure.Services.Email;
 using RentalCar.Infrastructure.Services.Purchases;
-using RentalCar.Infrastructure.Services.Rentals;
-
 namespace RentalCar.Web.Extensions.ServiceCollectionExtensions;
 
 public static class InfrastructureServicesExtensions
@@ -23,7 +21,6 @@ public static class InfrastructureServicesExtensions
         services.AddScoped<CarServices>();
         services.AddScoped<ICarReadService>(sp => sp.GetRequiredService<CarServices>());
         services.AddScoped<ICarWriteService>(sp => sp.GetRequiredService<CarServices>());
-        services.AddScoped<RentalServices>();
         services.AddScoped<PurchaseServices>();
         services.AddScoped<ICarInteractionService, CarInteractionService>();
 

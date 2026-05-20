@@ -6,16 +6,27 @@ namespace RentalCar.AI.Services
     {
         private static readonly Dictionary<string, string> Faq = new(StringComparer.OrdinalIgnoreCase)
         {
-            ["ehliyet"] = "Arac kiralama icin gecerli surucu belgesi ve kimlik gereklidir.",
-            ["depozito"] = "Arac tipine gore degisen depozito tutari kredi kartindan provizyon olarak alinabilir.",
-            ["iptal"] = "Rezervasyon iptali, kiralama baslamadan once panelden yapilabilir.",
-            ["iade"] = "Arac, sozlesmede belirtilen saat ve lokasyonda iade edilmelidir.",
-            ["sigorta"] = "Standart trafik sigortasi dahildir. Ek paketler arac tipine gore degisebilir."
+            ["satin"] = "Satin alma akisi icin ilan detayindan Satın Al adimini kullanin; fiyat ve guven skorunu inceleyin.",
+            ["guven"] = "Ilan guvenilirligi skoru; aciklama, fiyat, gorsel ve detay zenginligine gore hesaplanir.",
+            ["fiyat"] = "Fiyat analizi icin ilan detayindaki Fiyat Zekasi kartina bakin veya asistana ilan numarasi ile sorun.",
+            ["ekspertiz"] = "Satin alma oncesi ekspertiz, hasar kaydi ve km tutarliligini dogrulamaniz onerilir.",
+            ["iptal"] = "Satin alma talebi durumuna gore iptal kurallari ilan sahibi ve platform politikalarina baglidir.",
+            ["sigorta"] = "Arac sigortasi ve tescil islemleri satin alma sonrasi taraflar arasinda netlestirilmelidir."
         };
 
         public object Search(string question)
         {
             var q = (question ?? string.Empty).ToLowerInvariant();
+            if (ContainsAny(q, "kiral", "rent", "rezerv"))
+            {
+                return new
+                {
+                    found = true,
+                    topic = "rental_disabled",
+                    answer = "Kiralama modulu su an desteklenmiyor. Satilik ilan arama, fiyat analizi ve satin alma akisini kullanabilirsiniz."
+                };
+            }
+
             var match = Faq.FirstOrDefault(x => q.Contains(x.Key));
             if (!string.IsNullOrWhiteSpace(match.Key))
             {
@@ -25,8 +36,11 @@ namespace RentalCar.AI.Services
             return new
             {
                 found = false,
-                answer = "Bu konu icin net bir bilgi bulamadim. Musteri hizmetleriyle iletisime gecebilirsiniz."
+                answer = "Bu konu icin net bir bilgi bulamadim. Ilan detay sayfasini veya musteri hizmetlerini kullanabilirsiniz."
             };
         }
+
+        private static bool ContainsAny(string value, params string[] patterns)
+            => patterns.Any(value.Contains);
     }
 }
