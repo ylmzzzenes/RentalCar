@@ -1,9 +1,7 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using RentalCar.Application.Abstractions.Services.Cars;
-using RentalCar.Domain.Entities;
 using RentalCar.Domain.Enums;
-using RentalCar.Infrastructure.Services.Cars;
 using RentalCar.ViewModels;
 using RentalCar.Web.Models.Requests;
 using RentalCar.Web.Services.Cars;
@@ -13,33 +11,15 @@ namespace RentalCar.Web.Controllers
 {
     public class CarBrowseController : Controller
     {
-        private readonly CarServices _carsServices;
-        private readonly ICarInteractionService _carInteractionService;
-        private readonly ICarListingReliabilityService _listingReliabilityService;
-        private readonly ICarListingInsightService _listingInsightService;
         private readonly ICarDetailsPageService _carDetailsPageService;
         private readonly ICarListPageService _carListPageService;
-        private readonly ICarListFilterService _carListFilterService;
-        private readonly ICarListRecommendationService _carListRecommendationService;
 
         public CarBrowseController(
-            CarServices carsServices,
-            ICarInteractionService carInteractionService,
-            ICarListingReliabilityService listingReliabilityService,
-            ICarListingInsightService listingInsightService,
             ICarDetailsPageService carDetailsPageService,
-            ICarListPageService carListPageService,
-            ICarListFilterService carListFilterService,
-            ICarListRecommendationService carListRecommendationService)
+            ICarListPageService carListPageService)
         {
-            _carsServices = carsServices;
-            _carInteractionService = carInteractionService;
-            _listingReliabilityService = listingReliabilityService;
-            _listingInsightService = listingInsightService;
             _carDetailsPageService = carDetailsPageService;
             _carListPageService = carListPageService;
-            _carListFilterService = carListFilterService;
-            _carListRecommendationService = carListRecommendationService;
         }
     
         [HttpGet]
@@ -72,10 +52,6 @@ namespace RentalCar.Web.Controllers
         {
             var isAdmin = User.IsInRole("Admin");
 
-            var result = await _carListPageService.BuildAsync(isAdmin, cancellationToken);
-
-            var all = result.Cars;
-
             var filter = new CarListFilterRequest
             {
                 Brand = brand,
@@ -96,41 +72,9 @@ namespace RentalCar.Web.Controllers
                 PostedBy = postedBy
             };
 
-            var list = await _carListFilterService.ApplyAsync(all, filter, cancellationToken);
-            var reliability = await _listingReliabilityService.CalculateBatchAsync(list, cancellationToken);
+            var viewModel = await _carListPageService.BuildAsync(filter, isAdmin, cancellationToken);
 
-            var criteriaSummary = filter.ToCriteriaSummary();
-            var hasFilterCriteria = filter.HasFilterCriteria();
-
-            var recommendedCars = await _carListRecommendationService.BuildRecommendationsAsync(
-                all,
-                list,
-                isAdmin,
-                hasFilterCriteria,
-                criteriaSummary,
-                maxCount: 6,
-                cancellationToken);
-
-            ViewBag.RecommendedCars = recommendedCars;
-
-            ViewBag.Brand = brand;
-            ViewBag.Model = model;
-            ViewBag.Renk = renk;
-            ViewBag.City = city;
-            ViewBag.YakitTuru = yakitTuru?.ToString();
-            ViewBag.Vites = vites?.ToString();
-            ViewBag.BodyType = bodyType?.ToString();
-            ViewBag.Yil = yil;
-            ViewBag.MinYil = minYil;
-            ViewBag.MaxYil = maxYil;
-            ViewBag.MinKm = minKm;
-            ViewBag.MaxKm = maxKm;
-            ViewBag.MinFiyat = minFiyat;
-            ViewBag.MaxFiyat = maxFiyat;
-            ViewBag.SearchString = searchString;
-            ViewBag.PostedBy = postedBy;
-            ViewBag.ReliabilityScores = reliability;
-            return View(list);
+            return View(viewModel);
         }
 
         [HttpGet]

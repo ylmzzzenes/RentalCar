@@ -1,16 +1,12 @@
-﻿using RentalCar.Application.Contracts.Cars;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using RentalCar.ViewModels;
+using RentalCar.Web.Models.Requests;
 
-namespace RentalCar.Web.Services.Cars
+namespace RentalCar.Web.Services.Cars;
+
+public interface ICarListPageService
 {
-    public interface ICarListPageService
-    {
-        Task<CarListPageResult> BuildAsync(
-            bool isAdmin,
-            CancellationToken cancellationToken = default);
-    }
+    Task<CarListViewModel> BuildAsync(
+        CarListFilterRequest filter,
+        bool isAdmin,
+        CancellationToken cancellationToken = default);
 }
