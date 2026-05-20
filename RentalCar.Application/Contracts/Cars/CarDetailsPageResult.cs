@@ -25,5 +25,7 @@ namespace RentalCar.Application.Contracts.Cars
         public int RatingCount { get; set; }
         public int? CurrentUserRating { get; set; }
         public List<CarComment> Comments { get; set; } = new();
+        public CarPriceInsightResult? PriceInsight { get; set; }
+        public CarListingQualityResult? ListingQuality { get; set; }
     }
 }

@@ -44,6 +44,14 @@
 }
 
 <div class="container my-4 my-lg-5 car-detail-page">
+    @if (TempData["CreateSuccess"] is string createOk)
+    {
+        <div class="alert alert-success border-0 rounded-4 mb-3">@createOk</div>
+    }
+    @if (TempData["CreateAiSummary"] is string createAi)
+    {
+        <div class="alert alert-info border-0 rounded-4 mb-3">@createAi</div>
+    }
     <div class="row g-4 align-items-start">
         @* ——— Galeri ——— *@
         <div class="col-lg-5 order-1">
@@ -293,6 +301,85 @@
                     </div>
                 }
             </div>
+        </section>
+    }
+
+    @* ——— Fiyat zekâsı ——— *@
+    @if (Model.PriceInsight != null)
+    {
+        var pi = Model.PriceInsight;
+        <section class="mt-5 pt-4 border-top border-secondary border-opacity-25" id="fiyat-zekasi">
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                <h2 class="h4 fw-bold text-white mb-0">Fiyat zekâsı</h2>
+                <span class="badge bg-gradient-ai">@pi.PricePositionLabelTr · Güven @pi.ConfidenceScore/100</span>
+            </div>
+            <div class="row g-3">
+                <div class="col-lg-8">
+                    <div class="card car-detail-ai-panel border-0 rounded-4 h-100">
+                        <div class="card-body p-4">
+                            <p class="car-detail-ai-body mb-3">@ShowOrDash(pi.Summary)</p>
+                            <div class="row g-2 small">
+                                <div class="col-6 col-md-4"><span class="car-detail-ai-label d-block">İlan fiyatı</span>@MoneyOrDash(pi.ListedPrice)</div>
+                                <div class="col-6 col-md-4"><span class="car-detail-ai-label d-block">Önerilen</span>@MoneyOrDash(pi.SuggestedPrice)</div>
+                                <div class="col-6 col-md-4"><span class="car-detail-ai-label d-block">Fark</span>@(pi.DifferencePercent.HasValue ? $"%{pi.DifferencePercent.Value:N1}" : "—")</div>
+                                <div class="col-6 col-md-4"><span class="car-detail-ai-label d-block">Tahmin min</span>@MoneyOrDash(pi.PredictedMinPrice)</div>
+                                <div class="col-6 col-md-4"><span class="car-detail-ai-label d-block">Tahmin orta</span>@MoneyOrDash(pi.PredictedMidPrice)</div>
+                                <div class="col-6 col-md-4"><span class="car-detail-ai-label d-block">Tahmin max</span>@MoneyOrDash(pi.PredictedMaxPrice)</div>
+                                <div class="col-6 col-md-4"><span class="car-detail-ai-label d-block">Piyasa ort.</span>@MoneyOrDash(pi.MarketAveragePrice)</div>
+                                <div class="col-6 col-md-4"><span class="car-detail-ai-label d-block">Piyasa medyan</span>@MoneyOrDash(pi.MarketMedianPrice)</div>
+                                <div class="col-6 col-md-4"><span class="car-detail-ai-label d-block">Benzer ilan</span>@pi.ComparableCarsCount</div>
+                            </div>
+                            @if (!string.IsNullOrWhiteSpace(pi.Explanation))
+                            {
+                                <p class="car-detail-muted-note small mt-3 mb-0">@pi.Explanation</p>
+                            }
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-4">
+                    @if (pi.PositiveFactors.Count > 0)
+                    {
+                        <div class="fw-semibold text-white small mb-2">Olumlu</div>
+                        <ul class="small car-detail-ai-list ps-3 mb-3">
+                            @foreach (var f in pi.PositiveFactors) { <li>@f</li> }
+                        </ul>
+                    }
+                    @if (pi.NegativeFactors.Count > 0)
+                    {
+                        <div class="fw-semibold text-white small mb-2">Dikkat</div>
+                        <ul class="small car-detail-ai-list ps-3 mb-0">
+                            @foreach (var f in pi.NegativeFactors) { <li>@f</li> }
+                        </ul>
+                    }
+                </div>
+            </div>
+        </section>
+    }
+
+    @* ——— İlan kalitesi ——— *@
+    @if (Model.ListingQuality != null)
+    {
+        var lq = Model.ListingQuality;
+        <section class="mt-5 pt-4 border-top border-secondary border-opacity-25" id="ilan-kalitesi">
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                <h2 class="h4 fw-bold text-white mb-0">İlan kalitesi</h2>
+                <span class="badge @(lq.QualityLabel == "High" ? "bg-success" : lq.QualityLabel == "Medium" ? "bg-warning text-dark" : "bg-danger")">
+                    @lq.QualityLabelTr · @lq.OverallScore / 100
+                </span>
+            </div>
+            <div class="row g-3 mb-3">
+                <div class="col-6 col-md-4 col-lg-2"><div class="spec-tile text-center"><span class="spec-label">Başlık</span><span class="spec-value">@lq.TitleScore</span></div></div>
+                <div class="col-6 col-md-4 col-lg-2"><div class="spec-tile text-center"><span class="spec-label">Açıklama</span><span class="spec-value">@lq.DescriptionScore</span></div></div>
+                <div class="col-6 col-md-4 col-lg-2"><div class="spec-tile text-center"><span class="spec-label">Fiyat</span><span class="spec-value">@lq.PriceScore</span></div></div>
+                <div class="col-6 col-md-4 col-lg-2"><div class="spec-tile text-center"><span class="spec-label">Görsel</span><span class="spec-value">@lq.ImageScore</span></div></div>
+                <div class="col-6 col-md-4 col-lg-2"><div class="spec-tile text-center"><span class="spec-label">Detay</span><span class="spec-value">@lq.DetailRichnessScore</span></div></div>
+            </div>
+            @if (lq.Suggestions.Count > 0)
+            {
+                <ul class="small car-detail-ai-list ps-3 mb-0">
+                    @foreach (var s in lq.Suggestions) { <li>@s</li> }
+                </ul>
+            }
         </section>
     }
 

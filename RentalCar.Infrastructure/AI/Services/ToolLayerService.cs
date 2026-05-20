@@ -1,5 +1,6 @@
 using System.Text.Json;
 using RentalCar.Application.Abstractions.AI;
+using RentalCar.Application.Abstractions.Services.Cars;
 using RentalCar.Application.AI.Models;
 using RentalCar.Domain.Enums;
 
@@ -11,17 +12,23 @@ namespace RentalCar.AI.Services
         private readonly IRecommendationService _recommendationService;
         private readonly IPricingService _pricingService;
         private readonly IFaqService _faqService;
+        private readonly ICarInteractionService _carInteractionService;
+        private readonly ICarPriceInsightService _priceInsightService;
 
         public ToolLayerService(
             IRentalService rentalService,
             IRecommendationService recommendationService,
             IPricingService pricingService,
-            IFaqService faqService)
+            IFaqService faqService,
+            ICarInteractionService carInteractionService,
+            ICarPriceInsightService priceInsightService)
         {
             _rentalService = rentalService;
             _recommendationService = recommendationService;
             _pricingService = pricingService;
             _faqService = faqService;
+            _carInteractionService = carInteractionService;
+            _priceInsightService = priceInsightService;
         }
 
         public string BuildToolDefinitionJson()
@@ -82,6 +89,15 @@ namespace RentalCar.AI.Services
                         question = new { type = "string" }
                     },
                     required = new[] { "question" }
+                }),
+                BuildTool("analyze_car_price", "Bir ilanin fiyatinin piyasaya gore durumunu analiz eder (pahali mi, ucuz mu).", new
+                {
+                    type = "object",
+                    properties = new
+                    {
+                        car_id = new { type = "integer", description = "Analiz edilecek arac ilan ID" }
+                    },
+                    required = new[] { "car_id" }
                 })
             };
 
@@ -171,6 +187,57 @@ namespace RentalCar.AI.Services
                     {
                         ToolName = toolName,
                         ResultJson = JsonSerializer.Serialize(faq)
+                    };
+                }
+                case "analyze_car_price":
+                {
+                    var carId = GetInt(root, "car_id");
+                    if (carId <= 0)
+                    {
+                        return new ToolExecutionResult
+                        {
+                            ToolName = toolName,
+                            ResultJson = JsonSerializer.Serialize(new { error = "Gecerli bir car_id gerekli." })
+                        };
+                    }
+
+                    var detail = await _carInteractionService.GetCarDetailAsync(carId, null, true, cancellationToken);
+                    if (detail?.Car == null)
+                    {
+                        return new ToolExecutionResult
+                        {
+                            ToolName = toolName,
+                            ResultJson = JsonSerializer.Serialize(new { error = "Arac bulunamadi.", car_id = carId })
+                        };
+                    }
+
+                    var insight = await _priceInsightService.AnalyzeAsync(
+                        detail.Car,
+                        detail.SimilarCars,
+                        cancellationToken);
+
+                    var naturalSummary = string.IsNullOrWhiteSpace(insight.Summary)
+                        ? $"{insight.PricePositionLabelTr}. Guven: {insight.ConfidenceScore}/100."
+                        : insight.Summary;
+
+                    var payload = new
+                    {
+                        car_id = carId,
+                        summary = naturalSummary,
+                        position = insight.PricePositionLabelTr,
+                        listed_price = insight.ListedPrice,
+                        suggested_price = insight.SuggestedPrice,
+                        difference_percent = insight.DifferencePercent,
+                        confidence = insight.ConfidenceScore,
+                        comparable_count = insight.ComparableCarsCount,
+                        positive_factors = insight.PositiveFactors,
+                        negative_factors = insight.NegativeFactors
+                    };
+
+                    return new ToolExecutionResult
+                    {
+                        ToolName = toolName,
+                        ResultJson = JsonSerializer.Serialize(payload)
                     };
                 }
                 default:

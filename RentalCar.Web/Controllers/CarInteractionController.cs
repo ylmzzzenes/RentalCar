@@ -41,7 +41,7 @@ namespace RentalCar.Web.Controllers
             }
             catch (ArgumentException)
             {
-                return RedirectToAction("Details","CarBrowse", new { id = carId });
+                return RedirectToAction("Details", "CarBrowse", new { id = carId });
             }
 
             return RedirectToAction("Details", "CarBrowse", new { id = carId });
