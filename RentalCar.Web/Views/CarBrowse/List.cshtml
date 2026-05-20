@@ -1,10 +1,6 @@
-@using RentalCar.Domain.Entities
 @using RentalCar.Domain.Enums
-@model List<RentalCar.Domain.Entities.Car>
-@{
-    var reliabilityScores = ViewBag.ReliabilityScores as IDictionary<int, RentalCar.Application.Contracts.Cars.ListingReliabilityResult>;
-    var recommendedCars = ViewBag.RecommendedCars as List<RentalCar.Domain.Entities.Car> ?? new();
-}
+@using RentalCar.ViewModels
+@model CarListViewModel
 
 <div class="row">
   
@@ -12,22 +8,22 @@
         <div class="listing-filter-panel shadow-sm p-4">
             <h5 class="fw-bold mb-4 text-secondary text-center">🔍 Araç Filtrele</h5>
 
-            <form method="get" asp-controller="CarBrowse" asp-controller="CarBrowse" asp-action="List" class="needs-validation" novalidate>
-                @if (ViewBag.PostedBy is string pb && !string.IsNullOrWhiteSpace(pb))
+            <form method="get" asp-controller="CarBrowse" asp-action="List" class="needs-validation" novalidate>
+                @if (!string.IsNullOrWhiteSpace(Model.PostedBy))
                 {
-                    <input type="hidden" name="postedBy" value="@pb" />
+                    <input type="hidden" name="postedBy" value="@Model.PostedBy" />
                 }
-                <input type="text" name="searchString" value="@ViewBag.SearchString" class="form-control form-control-sm mb-3 shadow-sm" placeholder="Genel arama" />
-                <input type="text" name="brand" value="@ViewBag.Brand" class="form-control form-control-sm mb-3 shadow-sm" placeholder="Marka" />
-                <input type="text" name="model" value="@ViewBag.Model" class="form-control form-control-sm mb-3 shadow-sm" placeholder="Model" />
-                <input type="text" name="renk" value="@ViewBag.Renk" class="form-control form-control-sm mb-3 shadow-sm" placeholder="Renk" />
-                <input type="text" name="city" value="@ViewBag.City" class="form-control form-control-sm mb-3 shadow-sm" placeholder="Şehir" />
+                <input type="text" name="searchString" value="@Model.SearchString" class="form-control form-control-sm mb-3 shadow-sm" placeholder="Genel arama" />
+                <input type="text" name="brand" value="@Model.Brand" class="form-control form-control-sm mb-3 shadow-sm" placeholder="Marka" />
+                <input type="text" name="model" value="@Model.Model" class="form-control form-control-sm mb-3 shadow-sm" placeholder="Model" />
+                <input type="text" name="renk" value="@Model.Renk" class="form-control form-control-sm mb-3 shadow-sm" placeholder="Renk" />
+                <input type="text" name="city" value="@Model.City" class="form-control form-control-sm mb-3 shadow-sm" placeholder="Şehir" />
 
                 <select name="yakitTuru" class="form-select form-select-sm mb-3 shadow-sm">
                     <option value="">Yakıt Türü</option>
                     @foreach (var fuel in Enum.GetValues(typeof(FuelType)).Cast<FuelType>())
                     {
-                        <option value="@fuel" selected="@(string.Equals(ViewBag.YakitTuru as string, fuel.ToString(), StringComparison.OrdinalIgnoreCase))">@fuel.GetDisplayName()</option>
+                        <option value="@fuel" selected="@(string.Equals(Model.YakitTuru, fuel.ToString(), StringComparison.OrdinalIgnoreCase))">@fuel.GetDisplayName()</option>
                     }
                 </select>
 
@@ -35,7 +31,7 @@
                     <option value="">Vites Türü</option>
                     @foreach (var g in Enum.GetValues(typeof(Gear)).Cast<Gear>())
                     {
-                        <option value="@g" selected="@(string.Equals(ViewBag.Vites as string, g.ToString(), StringComparison.OrdinalIgnoreCase))">@g.GetDisplayName()</option>
+                        <option value="@g" selected="@(string.Equals(Model.Vites, g.ToString(), StringComparison.OrdinalIgnoreCase))">@g.GetDisplayName()</option>
                     }
                 </select>
 
@@ -43,17 +39,17 @@
                     <option value="">Kasa Tipi</option>
                     @foreach (var body in Enum.GetValues(typeof(BodyType)).Cast<BodyType>())
                     {
-                        <option value="@body" selected="@(string.Equals(ViewBag.BodyType as string, body.ToString(), StringComparison.OrdinalIgnoreCase))">@body.GetDisplayName()</option>
+                        <option value="@body" selected="@(string.Equals(Model.BodyType, body.ToString(), StringComparison.OrdinalIgnoreCase))">@body.GetDisplayName()</option>
                     }
                 </select>
 
-                <input type="number" name="yil" value="@ViewBag.Yil" class="form-control form-control-sm mb-3 shadow-sm" placeholder="Yıl (tam eşleşme)" />
-                <input type="number" name="minYil" value="@ViewBag.MinYil" class="form-control form-control-sm mb-3 shadow-sm" placeholder="Min yıl" />
-                <input type="number" name="maxYil" value="@ViewBag.MaxYil" class="form-control form-control-sm mb-3 shadow-sm" placeholder="Max yıl" />
-                <input type="number" name="minKm" value="@ViewBag.MinKm" class="form-control form-control-sm mb-3 shadow-sm" placeholder="Min km" />
-                <input type="number" name="maxKm" value="@ViewBag.MaxKm" class="form-control form-control-sm mb-3 shadow-sm" placeholder="Max km" />
-                <input type="number" step="1000" name="minFiyat" value="@ViewBag.MinFiyat" class="form-control form-control-sm mb-3 shadow-sm" placeholder="Min fiyat" />
-                <input type="number" step="1000" name="maxFiyat" value="@ViewBag.MaxFiyat" class="form-control form-control-sm mb-4 shadow-sm" placeholder="Max fiyat" />
+                <input type="number" name="yil" value="@Model.Yil" class="form-control form-control-sm mb-3 shadow-sm" placeholder="Yıl (tam eşleşme)" />
+                <input type="number" name="minYil" value="@Model.MinYil" class="form-control form-control-sm mb-3 shadow-sm" placeholder="Min yıl" />
+                <input type="number" name="maxYil" value="@Model.MaxYil" class="form-control form-control-sm mb-3 shadow-sm" placeholder="Max yıl" />
+                <input type="number" name="minKm" value="@Model.MinKm" class="form-control form-control-sm mb-3 shadow-sm" placeholder="Min km" />
+                <input type="number" name="maxKm" value="@Model.MaxKm" class="form-control form-control-sm mb-3 shadow-sm" placeholder="Max km" />
+                <input type="number" step="1000" name="minFiyat" value="@Model.MinFiyat" class="form-control form-control-sm mb-3 shadow-sm" placeholder="Min fiyat" />
+                <input type="number" step="1000" name="maxFiyat" value="@Model.MaxFiyat" class="form-control form-control-sm mb-4 shadow-sm" placeholder="Max fiyat" />
 
                 <button class="btn btn-warning w-100 fw-semibold shadow-sm btn-sm">Filtrele</button>
             </form>
@@ -63,20 +59,20 @@
 
 
     <div class="col-md-9">
-        @if (ViewBag.PostedBy is string sellerId && !string.IsNullOrWhiteSpace(sellerId))
+        @if (!string.IsNullOrWhiteSpace(Model.PostedBy))
         {
             <div class="alert glass-alert border-0 shadow-sm mb-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
                 <span><strong>Satıcı filtresi:</strong> Bu üyenin onaylı ilanları listeleniyor.</span>
                 <a asp-controller="CarBrowse" asp-action="List" class="btn btn-sm btn-outline-light">Filtreyi kaldır</a>
             </div>
         }
-        @if (recommendedCars.Count > 0)
+        @if (Model.RecommendedCars.Count > 0)
         {
             <div class="alert alert-info border-0 shadow-sm py-2 mb-3">
                 <strong>LLM Önerileri:</strong> Filtre kriterlerine göre ek önerilen araçlar aşağıda.
             </div>
             <div class="row row-cols-1 row-cols-md-2 g-3 mb-4">
-                @foreach (var suggested in recommendedCars)
+                @foreach (var suggested in Model.RecommendedCars)
                 {
                     <div class="col">
                         <div class="card border-0 shadow-sm">
@@ -94,10 +90,10 @@
                 }
             </div>
         }
-        @if (Model != null && Model.Any())
+        @if (Model.Cars != null && Model.Cars.Any())
         {
             <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3">
-                @foreach (var car in Model)
+                @foreach (var car in Model.Cars)
                 {
                     <div class="col">
                         <div class="card listing-card h-100 shadow-sm border-0 rounded-4">
@@ -139,7 +135,7 @@
                                 <div class="listing-price mb-2">
                                     @(car.ListedPrice.HasValue ? $"{car.ListedPrice.Value:N0} TL" : "Fiyat bilgisi yok")
                                 </div>
-                                @if (reliabilityScores is not null && reliabilityScores.TryGetValue(car.Id, out var trust))
+                                @if (Model.ReliabilityScores is not null && Model.ReliabilityScores.TryGetValue(car.Id, out var trust))
                                 {
                                     <div class="mb-2 small">
                                         <span class="badge @(trust.Label == "High" ? "bg-success" : trust.Label == "Medium" ? "bg-warning text-dark" : "bg-danger")">
