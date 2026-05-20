@@ -14,16 +14,13 @@ public class HomeController : Controller
 {
     private readonly ICarReadService _carReadService;
     private readonly ICarAppService _carAppService;
-    private readonly ICarListingReliabilityService _listingReliabilityService;
 
     public HomeController(
         ICarReadService carReadService,
-        ICarAppService carAppService,
-        ICarListingReliabilityService listingReliabilityService)
+        ICarAppService carAppService)
     {
         _carReadService = carReadService;
         _carAppService = carAppService;
-        _listingReliabilityService = listingReliabilityService;
     }
     [AllowAnonymous]
     [HttpGet]
@@ -121,7 +118,7 @@ public class HomeController : Controller
 
     [HttpGet]
     [AllowAnonymous]
-    public async Task<IActionResult> List(
+    public IActionResult List(
         string? brand,
         string? model,
         string? renk,
@@ -130,56 +127,18 @@ public class HomeController : Controller
         BodyType? bodyType,
         int? yil,
         string? imageUrl,
-        string? searchString,
-        CancellationToken cancellationToken = default)
+        string? searchString)
     {
-        var all = await _carReadService.GetAllAsync(cancellationToken);
-        if (all == null)
-            return Problem("Cars is null");
-
-        var query = all.AsQueryable();
-        if (!User.IsInRole("Admin"))
-            query = query.Where(c => c.IsApproved);
-
-        if (!string.IsNullOrWhiteSpace(searchString))
+        return RedirectToAction("List", "CarBrowse", new
         {
-            var s = searchString.Trim();
-            query = query.Where(c =>
-                (c.Brand != null && c.Brand.Contains(s, StringComparison.OrdinalIgnoreCase)) ||
-                (c.Model != null && c.Model.Contains(s, StringComparison.OrdinalIgnoreCase)) ||
-                (c.Color != null && c.Color.Contains(s, StringComparison.OrdinalIgnoreCase)) ||
-                (c.CatalogBrand != null && c.CatalogBrand.Contains(s, StringComparison.OrdinalIgnoreCase)) ||
-                (c.CatalogModelName != null && c.CatalogModelName.Contains(s, StringComparison.OrdinalIgnoreCase)) ||
-                (c.TrimPackage != null && c.TrimPackage.Contains(s, StringComparison.OrdinalIgnoreCase))
-            );
-        }
-
-        if (!string.IsNullOrWhiteSpace(brand))
-            query = query.Where(c => c.Brand != null && c.Brand.Contains(brand, StringComparison.OrdinalIgnoreCase));
-
-        if (!string.IsNullOrWhiteSpace(model))
-            query = query.Where(c => c.Model != null && c.Model.Contains(model, StringComparison.OrdinalIgnoreCase));
-
-        if (!string.IsNullOrWhiteSpace(renk))
-            query = query.Where(c => c.Color != null && c.Color.Contains(renk, StringComparison.OrdinalIgnoreCase));
-
-        if (yakitTuru.HasValue)
-            query = query.Where(c => c.FuelType == yakitTuru.Value);
-
-        if (vites.HasValue)
-            query = query.Where(c => c.Transmission == vites.Value);
-
-        if (bodyType.HasValue)
-            query = query.Where(c => c.BodyType == bodyType.Value);
-
-        if (yil.HasValue)
-            query = query.Where(c => c.ModelYear == yil.Value);
-
-        if (!string.IsNullOrWhiteSpace(imageUrl))
-            query = query.Where(c => c.ImageUrls.Any(img => img.Contains(imageUrl, StringComparison.OrdinalIgnoreCase)));
-
-        var list = query.ToList();
-        ViewBag.ReliabilityScores = await _listingReliabilityService.CalculateBatchAsync(list, cancellationToken);
-        return View("~/Views/Car/List.cshtml", list);
+            brand,
+            model,
+            renk,
+            yakitTuru,
+            vites,
+            bodyType,
+            yil,
+            searchString
+        });
     }
 }
