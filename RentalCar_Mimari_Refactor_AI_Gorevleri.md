@@ -99,9 +99,19 @@ Application = Web ViewModel bilmez.
 
 ---
 
-# Kalan Mimari Refactor Görevleri
+# Mimari Refactor Görevleri (Arşiv)
 
-> **Not:** Görev 1–17 ve **AI Görev 1–6** tamamlandı.
+> **Durum:** Görev 1–17 ve **AI Görev 1–6** tamamlandı. Aşağıdaki prompt’lar referans içindir.
+
+## Sonraki faz (önerilen)
+
+`docs/MIMARI_REFACTOR_FILE_REPORT.md` öncelikleri:
+
+1. **ListingReliabilityEngine** parçalama — `docs/LISTING_RELIABILITY_ENGINE_SPLIT_PLAN.md`
+2. **CarInteractionService** read path ayrımı
+3. **AdminController** → Application servisleri
+
+Son regresyon: `docs/REGRESSION_TESTS.md` (build + liste/detay smoke testleri işlendi).
 
 ---
 
@@ -1326,8 +1336,11 @@ Her büyük görevden sonra şu tabloyu doldur:
 
 ```text
 Test | Sonuç | Detay
-Build | Geçti/Kaldı | ...
-Liste sayfası | Geçti/Kaldı | ...
+Build | Geçti | 0 hata (May 2026)
+Liste sayfası | Geçti | /CarBrowse/List 200
+Detay + Fiyat zekâsı | Geçti | Details 200, kartlar görünür
+Detay + İlan kalitesi | Geçti | Details 200
+Home/List redirect | Geçti | 302 → CarBrowse/List
 Marka filtresi | Geçti/Kaldı | ...
 Model filtresi | Geçti/Kaldı | ...
 Arama kutusu | Geçti/Kaldı | ...
