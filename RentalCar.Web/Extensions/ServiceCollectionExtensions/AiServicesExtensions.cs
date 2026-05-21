@@ -2,6 +2,10 @@ using RentalCar.AI.Configuration;
 using RentalCar.AI.Services;
 using RentalCar.Application.Abstractions.AI;
 using RentalCar.Infrastructure.AI.Services;
+using RentalCar.Infrastructure.AI.Services;
+using RentalCar.Application.Abstractions.Services.Cars;
+using RentalCar.Application.Contracts.Cars;
+using RentalCar.Application.Services.Cars;
 using RentalCar.Infrastructure.Services.Cars;
 using System.Net.Http.Headers;
 
@@ -12,6 +16,8 @@ public static class AiServicesExtensions
     public static IServiceCollection AddAiServices(this IServiceCollection services, IConfiguration configuration)
     {
         services.Configure<OpenAiOptions>(configuration.GetSection("OpenAI"));
+        services.Configure<OpenRouterOptions>(configuration.GetSection("OpenRouter"));
+        services.Configure<PriceAnalysisOptions>(configuration.GetSection("PriceAnalysis"));
         services.PostConfigure<OpenAiOptions>(options =>
         {
             if (string.IsNullOrWhiteSpace(options.ApiKey))
@@ -19,6 +25,19 @@ public static class AiServicesExtensions
                 options.ApiKey = Environment.GetEnvironmentVariable("OPENAI_API_KEY") ?? string.Empty;
             }
         });
+        services.PostConfigure<OpenRouterOptions>(options =>
+        {
+            if (string.IsNullOrWhiteSpace(options.ApiKey))
+            {
+                options.ApiKey = Environment.GetEnvironmentVariable("OPENROUTER_API_KEY") ?? string.Empty;
+            }
+        });
+
+        services.AddHttpClient(nameof(OpenRouterModelsClient));
+        services.AddHttpClient(nameof(LlmChatCompletionClient));
+        services.AddSingleton<LlmChatCompletionClient>();
+        services.AddScoped<IOpenRouterModelsClient, OpenRouterModelsClient>();
+        services.AddScoped<ILlmModelBenchmarkService, LlmModelBenchmarkService>();
 
         services.AddHttpClient<IAIService, AIService>(client =>
         {
@@ -31,6 +50,10 @@ public static class AiServicesExtensions
         services.AddScoped<IRentalService, RentalService>();
         services.AddScoped<IRecommendationService, RecommendationService>();
         services.AddScoped<IFaqService, FaqService>();
+        services.AddScoped<IRuleBasedMarketAnalyzer, RuleBasedMarketAnalyzer>();
+        services.AddScoped<IPriceInsightLlmComposer, PriceInsightLlmComposer>();
+        services.AddScoped<IMachineLearningPriceEstimator, MachineLearningPriceEstimator>();
+        services.AddScoped<ICarPriceInsightService, CarPriceAnalysisOrchestrator>();
 
         services.AddHttpClient(nameof(CarCatalogImageSyncService));
 

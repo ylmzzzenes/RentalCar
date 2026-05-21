@@ -1,6 +1,8 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 using RentalCar.Application.Abstractions.Services.Cars;
+using RentalCar.Application.Contracts.Cars;
 using RentalCar.Domain.Enums;
 using RentalCar.Web.Mappers;
 using RentalCar.Web.Models.Requests;
@@ -14,15 +16,21 @@ namespace RentalCar.Web.Controllers
         private readonly ICarDetailsPageService _carDetailsPageService;
         private readonly ICarListPageService _carListPageService;
         private readonly ICarDetailsViewModelMapper _carDetailsViewModelMapper;
+        private readonly IOptions<PriceAnalysisOptions> _priceAnalysisOptions;
+        private readonly IMachineLearningPriceEstimator _mlEstimator;
 
         public CarBrowseController(
             ICarDetailsPageService carDetailsPageService,
             ICarListPageService carListPageService,
-            ICarDetailsViewModelMapper carDetailsViewModelMapper)
+            ICarDetailsViewModelMapper carDetailsViewModelMapper,
+            IOptions<PriceAnalysisOptions> priceAnalysisOptions,
+            IMachineLearningPriceEstimator mlEstimator)
         {
             _carDetailsPageService = carDetailsPageService;
             _carListPageService = carListPageService;
             _carDetailsViewModelMapper = carDetailsViewModelMapper;
+            _priceAnalysisOptions = priceAnalysisOptions;
+            _mlEstimator = mlEstimator;
         }
     
         [HttpGet]
@@ -82,21 +90,28 @@ namespace RentalCar.Web.Controllers
 
         [HttpGet]
         [AllowAnonymous]
-        public async Task<IActionResult> Details(int id, CancellationToken cancellationToken = default)
+        public async Task<IActionResult> Details(
+            int id,
+            string? engine,
+            CancellationToken cancellationToken = default)
         {
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
             var isAdmin = User.IsInRole("Admin");
+            var defaultEngine = AnalysisEngineTypeExtensions.ParseOrDefault(_priceAnalysisOptions.Value.DefaultEngine);
+            var selectedEngine = AnalysisEngineTypeExtensions.ParseOrDefault(engine, defaultEngine);
 
             var result = await _carDetailsPageService.BuildAsync(
                 id,
                 userId,
                 isAdmin,
+                selectedEngine,
                 cancellationToken);
 
             if (result == null)
                 return NotFound();
 
             var model = _carDetailsViewModelMapper.Map(result);
+            model.MachineLearningConfigured = _mlEstimator.IsConfigured;
 
             return View(model);
         }

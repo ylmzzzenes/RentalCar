@@ -1,5 +1,6 @@
 @using RentalCar.Domain.Entities
 @using RentalCar.Domain.Extensions
+@using RentalCar.Application.Contracts.Cars
 @model RentalCar.ViewModels.CarDetailsViewModel
 
 @{
@@ -43,7 +44,7 @@
     var seller = Model.Seller;
 }
 
-<div class="container my-4 my-lg-5 car-detail-page">
+<div class="car-detail-page">
     @if (TempData["CreateSuccess"] is string createOk)
     {
         <div class="alert alert-success border-0 rounded-4 mb-3">@createOk</div>
@@ -308,10 +309,58 @@
     {
         var pi = Model.PriceInsight;
         <section class="mt-5 pt-4 border-top border-secondary border-opacity-25" id="fiyat-zekasi">
-            <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-                <h2 class="h4 fw-bold text-white mb-0">Fiyat zekâsı</h2>
-                <span class="badge bg-gradient-ai">@pi.PricePositionLabelTr · Güven @pi.ConfidenceScore/100</span>
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <h2 class="h4 fw-bold text-white mb-0">Fiyat zekâsı</h2>
+                    <span class="badge bg-gradient-ai">@pi.PricePositionLabelTr · Güven @pi.ConfidenceScore/100</span>
+                    <span class="badge bg-secondary">@pi.EngineLabelTr</span>
+                </div>
+                <form method="get" asp-action="Details" asp-route-id="@car.Id" class="d-flex align-items-center gap-2">
+                    <label class="small car-detail-muted-note mb-0" for="engine">Analiz motoru</label>
+                    @{
+                        var selectedEngine = Model.SelectedAnalysisEngine;
+                    }
+                    <select name="engine" id="engine" class="form-select form-select-sm" style="min-width: 220px;">
+                        @if (selectedEngine == AnalysisEngineType.RuleBased)
+                        {
+                            <option value="RuleBased" selected>Kural tabanlı piyasa</option>
+                        }
+                        else
+                        {
+                            <option value="RuleBased">Kural tabanlı piyasa</option>
+                        }
+                        @if (selectedEngine == AnalysisEngineType.LargeLanguageModel)
+                        {
+                            <option value="LargeLanguageModel" selected>LLM açıklama</option>
+                        }
+                        else
+                        {
+                            <option value="LargeLanguageModel">LLM açıklama</option>
+                        }
+                        @if (selectedEngine == AnalysisEngineType.Hybrid)
+                        {
+                            <option value="Hybrid" selected>Hibrit (varsayılan)</option>
+                        }
+                        else
+                        {
+                            <option value="Hybrid">Hibrit (varsayılan)</option>
+                        }
+                        @if (selectedEngine == AnalysisEngineType.MachineLearning)
+                        {
+                            <option value="MachineLearning" selected>Makine öğrenmesi (Yakında / Veri seti gerekli)</option>
+                        }
+                        else
+                        {
+                            <option value="MachineLearning">Makine öğrenmesi (Yakında / Veri seti gerekli)</option>
+                        }
+                    </select>
+                    <button type="submit" class="btn btn-sm btn-outline-light">Uygula</button>
+                </form>
             </div>
+            @if (!string.IsNullOrWhiteSpace(pi.StatusMessage))
+            {
+                <div class="alert alert-info border-0 rounded-3 small mb-3">@pi.StatusMessage</div>
+            }
             <div class="row g-3">
                 <div class="col-lg-8">
                     <div class="card car-detail-ai-panel border-0 rounded-4 h-100">
@@ -319,23 +368,40 @@
                             <p class="car-detail-ai-body mb-3">@ShowOrDash(pi.Summary)</p>
                             <div class="row g-2 small">
                                 <div class="col-6 col-md-4"><span class="car-detail-ai-label d-block">İlan fiyatı</span>@MoneyOrDash(pi.ListedPrice)</div>
-                                <div class="col-6 col-md-4"><span class="car-detail-ai-label d-block">Önerilen</span>@MoneyOrDash(pi.SuggestedPrice)</div>
-                                <div class="col-6 col-md-4"><span class="car-detail-ai-label d-block">Fark</span>@(pi.DifferencePercent.HasValue ? $"%{pi.DifferencePercent.Value:N1}" : "—")</div>
-                                <div class="col-6 col-md-4"><span class="car-detail-ai-label d-block">Tahmin min</span>@MoneyOrDash(pi.PredictedMinPrice)</div>
-                                <div class="col-6 col-md-4"><span class="car-detail-ai-label d-block">Tahmin orta</span>@MoneyOrDash(pi.PredictedMidPrice)</div>
-                                <div class="col-6 col-md-4"><span class="car-detail-ai-label d-block">Tahmin max</span>@MoneyOrDash(pi.PredictedMaxPrice)</div>
-                                <div class="col-6 col-md-4"><span class="car-detail-ai-label d-block">Piyasa ort.</span>@MoneyOrDash(pi.MarketAveragePrice)</div>
-                                <div class="col-6 col-md-4"><span class="car-detail-ai-label d-block">Piyasa medyan</span>@MoneyOrDash(pi.MarketMedianPrice)</div>
+                                <div class="col-6 col-md-4"><span class="car-detail-ai-label d-block">Benzer ortalama</span>@MoneyOrDash(pi.MarketAveragePrice)</div>
+                                <div class="col-6 col-md-4"><span class="car-detail-ai-label d-block">Benzer medyan</span>@MoneyOrDash(pi.MarketMedianPrice)</div>
+                                <div class="col-6 col-md-4"><span class="car-detail-ai-label d-block">Referans fiyat</span>@MoneyOrDash(pi.ReferencePrice)</div>
+                                <div class="col-6 col-md-4"><span class="car-detail-ai-label d-block">Yüzde fark</span>@(pi.DifferencePercent.HasValue ? $"%{pi.DifferencePercent.Value:N1}" : "—")</div>
+                                <div class="col-6 col-md-4"><span class="car-detail-ai-label d-block">Durum</span>@pi.PricePositionLabelTr</div>
                                 <div class="col-6 col-md-4"><span class="car-detail-ai-label d-block">Benzer ilan</span>@pi.ComparableCarsCount</div>
+                                @if (pi.UsedMachineLearning)
+                                {
+                                    <div class="col-6 col-md-4"><span class="car-detail-ai-label d-block">ML tahmin</span>@MoneyOrDash(pi.PredictedMidPrice)</div>
+                                }
                             </div>
                             @if (!string.IsNullOrWhiteSpace(pi.Explanation))
                             {
-                                <p class="car-detail-muted-note small mt-3 mb-0">@pi.Explanation</p>
+                                <p class="car-detail-muted-note small mt-3 mb-1"><strong>Sistem özeti:</strong> @pi.Explanation</p>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(pi.LlmExplanation))
+                            {
+                                <p class="car-detail-ai-body small mt-2 mb-1"><strong>LLM açıklaması:</strong> @pi.LlmExplanation</p>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(pi.PurchaseAdvice))
+                            {
+                                <p class="car-detail-ai-body small mt-2 mb-0"><strong>Satın alma önerisi:</strong> @pi.PurchaseAdvice</p>
                             }
                         </div>
                     </div>
                 </div>
                 <div class="col-lg-4">
+                    @if (pi.Risks.Count > 0)
+                    {
+                        <div class="fw-semibold text-white small mb-2">Riskler</div>
+                        <ul class="small car-detail-ai-list ps-3 mb-3">
+                            @foreach (var r in pi.Risks) { <li>@r</li> }
+                        </ul>
+                    }
                     @if (pi.PositiveFactors.Count > 0)
                     {
                         <div class="fw-semibold text-white small mb-2">Olumlu</div>
