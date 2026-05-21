@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using RentalCar.Domain.Entities;
 using RentalCar.Domain.Enums;
+using RentalCar.Infrastructure.Identity;
 using RentalCar.Infrastructure.Persistence.Context;
 
 namespace RentalCar.ImportTool;
@@ -14,6 +15,11 @@ internal static class Program
     public static async Task<int> Main(string[] args)
     {
         Console.OutputEncoding = System.Text.Encoding.UTF8;
+
+        if (args.Length > 0 && args[0].Equals("--keep-latest-only", StringComparison.OrdinalIgnoreCase))
+        {
+            return await KeepLatestListingOnlyAsync(args);
+        }
 
         var excelPath = args.Length > 0
             ? args[0]
@@ -304,5 +310,54 @@ internal static class Program
         if (n.Contains("yetkili") || n.Contains("bayi")) return ListingSellerType.YetkiliBayi;
         if (n.Contains("galeri")) return ListingSellerType.Galeri;
         return ListingSellerType.Galeri;
+    }
+
+    private static async Task<int> KeepLatestListingOnlyAsync(string[] args)
+    {
+        var solutionRelativeSettings = Path.GetFullPath(
+            Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "RentalCar.Web", "appsettings.json"));
+        var settingsPath = args.Length > 1 ? args[1] : solutionRelativeSettings;
+
+        if (!File.Exists(settingsPath))
+        {
+            Console.Error.WriteLine($"appsettings bulunamadı: {settingsPath}");
+            return 1;
+        }
+
+        var configuration = new ConfigurationBuilder()
+            .AddJsonFile(settingsPath, optional: false)
+            .Build();
+
+        var cs = configuration.GetConnectionString("RentalCarDb");
+        if (string.IsNullOrWhiteSpace(cs))
+        {
+            Console.Error.WriteLine("ConnectionStrings:RentalCarDb tanımsız.");
+            return 1;
+        }
+
+        var options = new DbContextOptionsBuilder<RentalCarContext>()
+            .UseSqlServer(cs)
+            .Options;
+
+        await using var db = new RentalCarContext(options);
+
+        var totalBefore = await db.Cars.CountAsync();
+        var latestId = await db.Cars.MaxAsync(c => (int?)c.Id);
+
+        if (latestId is null)
+        {
+            Console.WriteLine("Veritabanında ilan yok.");
+            return 0;
+        }
+
+        var removed = await IdentitySeedData.RemoveAllCarsExceptLatestAsync(db);
+        var kept = await db.Cars
+            .Select(c => new { c.Id, c.CatalogBrand, c.Brand, c.Model, c.CatalogModelName })
+            .FirstAsync(c => c.Id == latestId);
+
+        Console.WriteLine($"Toplam ilan (önce): {totalBefore}");
+        Console.WriteLine($"Silinen: {removed}");
+        Console.WriteLine($"Kalan ilan Id={kept.Id} — {kept.CatalogBrand ?? kept.Brand} {kept.CatalogModelName ?? kept.Model}");
+        return 0;
     }
 }
