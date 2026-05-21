@@ -26,7 +26,12 @@ public class CarDetailsPageService : ICarDetailsPageService
         _listingQualityService = listingQualityService;
     }
 
-    public async Task<CarDetailsPageResult?> BuildAsync(int carId, string? currentUserId, bool isAdmin, CancellationToken cancellationToken = default)
+    public async Task<CarDetailsPageResult?> BuildAsync(
+        int carId,
+        string? currentUserId,
+        bool isAdmin,
+        AnalysisEngineType analysisEngine = AnalysisEngineType.Hybrid,
+        CancellationToken cancellationToken = default)
     {
         var result = await _carInteractionService.GetCarDetailAsync(
             carId,
@@ -42,6 +47,7 @@ public class CarDetailsPageService : ICarDetailsPageService
         var priceInsight = await _priceInsightService.AnalyzeAsync(
             result.Car,
             result.SimilarCars,
+            analysisEngine,
             cancellationToken);
         var listingQuality = await _listingQualityService.AnalyzeAsync(result.Car, cancellationToken);
 
@@ -68,6 +74,7 @@ public class CarDetailsPageService : ICarDetailsPageService
             ReliabilityFactors = isAdmin ? reliability.Factors : null,
             ListingInsights = insights,
             PriceInsight = priceInsight,
+            SelectedAnalysisEngine = analysisEngine,
             ListingQuality = listingQuality
         };
     }

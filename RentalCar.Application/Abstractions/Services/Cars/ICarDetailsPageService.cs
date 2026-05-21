@@ -9,6 +9,11 @@ namespace RentalCar.Application.Abstractions.Services.Cars
 {
     public interface ICarDetailsPageService
     {
-        Task<CarDetailsPageResult?> BuildAsync(int carId, string? currentUserId, bool isAdmin, CancellationToken cancellationToken = default);
+        Task<CarDetailsPageResult?> BuildAsync(
+            int carId,
+            string? currentUserId,
+            bool isAdmin,
+            AnalysisEngineType analysisEngine = AnalysisEngineType.Hybrid,
+            CancellationToken cancellationToken = default);
     }
 }
