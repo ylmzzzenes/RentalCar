@@ -2,6 +2,7 @@ using System.Text.Json;
 using RentalCar.Application.Abstractions.AI;
 using RentalCar.Application.Abstractions.Services.Cars;
 using RentalCar.Application.AI.Models;
+using RentalCar.Application.Contracts.Cars;
 
 namespace RentalCar.AI.Services
 {
@@ -193,6 +194,7 @@ namespace RentalCar.AI.Services
                     var insight = await _priceInsightService.AnalyzeAsync(
                         detail.Car,
                         detail.SimilarCars,
+                        AnalysisEngineType.Hybrid,
                         cancellationToken);
 
                     var naturalSummary = string.IsNullOrWhiteSpace(insight.Summary)
