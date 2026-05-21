@@ -6,20 +6,25 @@
     ViewData["Title"] = "Araç Ekle";
 }
 
+@{
+    ViewData["PageTitle"] = "Yeni Araç İlanı";
+    ViewData["PageSubtitle"] = "Satılık ilan oluşturun; AI fiyat ve açıklama önerileri otomatik üretilir.";
+}
+<partial name="_PageHeader" />
+
 @if (TempData["CreateSuccess"] is string success)
 {
-    <div class="alert alert-success">@success</div>
+    <div class="alert alert-success border-0 rounded-3 mb-3">@success</div>
 }
-
 @if (TempData["CreateAiSummary"] is string aiSummary)
 {
-    <div class="alert alert-info">@aiSummary</div>
+    <div class="alert alert-info border-0 rounded-3 mb-3">@aiSummary</div>
 }
 
-<div class="container py-3">
-    <h3 class="mb-3">Yeni Araç İlanı</h3>
+<div class="section-card">
+    <div class="section-card__body">
     <form id="createCarForm" asp-controller="CarManagement" asp-action="Create" method="post" enctype="multipart/form-data" class="row g-3">
-        <div asp-validation-summary="All" class="alert validation-errors-alert border-0 shadow-sm" role="alert"></div>
+        <div asp-validation-summary="All" class="alert validation-errors-alert border-0 shadow-sm mb-3" role="alert"></div>
 
         <div class="col-md-4">
             <label asp-for="CatalogBrand" class="form-label fw-semibold">Marka</label>
@@ -126,13 +131,14 @@
         </div>
 
         <div class="col-md-12 d-flex gap-2">
-            <button id="createButton" type="submit" class="btn btn-primary">
+            <button id="createButton" type="submit" class="app-btn app-btn--primary">
                 <span id="createSpinner" class="spinner-border spinner-border-sm me-2 d-none" role="status"></span>
                 Kaydet ve AI analizi üret
             </button>
-            <a asp-controller="CarBrowse" asp-action="List" class="btn btn-outline-secondary">Listeye dön</a>
+            <a asp-controller="CarBrowse" asp-action="List" class="app-btn app-btn--secondary">Listeye dön</a>
         </div>
     </form>
+    </div>
 </div>
 
 <script>

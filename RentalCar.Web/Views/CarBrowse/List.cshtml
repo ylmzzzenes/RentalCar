@@ -1,176 +1,220 @@
 @using RentalCar.Domain.Enums
+@using RentalCar.Domain.Extensions
 @using RentalCar.ViewModels
 @model CarListViewModel
 
-<div class="row">
-  
-    <div class="col-md-3 mb-4">
-        <div class="listing-filter-panel shadow-sm p-4">
-            <h5 class="fw-bold mb-4 text-secondary text-center">🔍 Araç Filtrele</h5>
+@{
+    ViewData["Title"] = "Araç İlanları";
+    var totalCount = Model.Cars?.Count ?? 0;
+    ViewData["PageTitle"] = "Araç İlanları";
+    ViewData["PageSubtitle"] = "Satılık araçları filtreleyin, karşılaştırın ve detaylı inceleyin.";
+    ViewData["PageMeta"] = totalCount > 0 ? $"{totalCount} ilan listeleniyor" : "Filtre kriterlerinize uygun ilan arayın";
+}
 
-            <form method="get" asp-controller="CarBrowse" asp-action="List" class="needs-validation" novalidate>
+<div class="page-toolbar">
+    <partial name="_PageHeader" />
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-3">
+        <aside class="filter-panel">
+            <div class="filter-panel__title"><i class="bi bi-sliders"></i> Filtreler</div>
+            <form method="get" asp-controller="CarBrowse" asp-action="List">
                 @if (!string.IsNullOrWhiteSpace(Model.PostedBy))
                 {
                     <input type="hidden" name="postedBy" value="@Model.PostedBy" />
                 }
-                <input type="text" name="searchString" value="@Model.SearchString" class="form-control form-control-sm mb-3 shadow-sm" placeholder="Genel arama" />
-                <input type="text" name="brand" value="@Model.Brand" class="form-control form-control-sm mb-3 shadow-sm" placeholder="Marka" />
-                <input type="text" name="model" value="@Model.Model" class="form-control form-control-sm mb-3 shadow-sm" placeholder="Model" />
-                <input type="text" name="renk" value="@Model.Renk" class="form-control form-control-sm mb-3 shadow-sm" placeholder="Renk" />
-                <input type="text" name="city" value="@Model.City" class="form-control form-control-sm mb-3 shadow-sm" placeholder="Şehir" />
-
-                <select name="yakitTuru" class="form-select form-select-sm mb-3 shadow-sm">
-                    <option value="">Yakıt Türü</option>
-                    @foreach (var fuel in Enum.GetValues(typeof(FuelType)).Cast<FuelType>())
-                    {
-                        <option value="@fuel" selected="@(string.Equals(Model.YakitTuru, fuel.ToString(), StringComparison.OrdinalIgnoreCase))">@fuel.GetDisplayName()</option>
-                    }
-                </select>
-
-                <select name="vites" class="form-select form-select-sm mb-3 shadow-sm">
-                    <option value="">Vites Türü</option>
-                    @foreach (var g in Enum.GetValues(typeof(Gear)).Cast<Gear>())
-                    {
-                        <option value="@g" selected="@(string.Equals(Model.Vites, g.ToString(), StringComparison.OrdinalIgnoreCase))">@g.GetDisplayName()</option>
-                    }
-                </select>
-
-                <select name="bodyType" class="form-select form-select-sm mb-3 shadow-sm">
-                    <option value="">Kasa Tipi</option>
-                    @foreach (var body in Enum.GetValues(typeof(BodyType)).Cast<BodyType>())
-                    {
-                        <option value="@body" selected="@(string.Equals(Model.BodyType, body.ToString(), StringComparison.OrdinalIgnoreCase))">@body.GetDisplayName()</option>
-                    }
-                </select>
-
-                <input type="number" name="yil" value="@Model.Yil" class="form-control form-control-sm mb-3 shadow-sm" placeholder="Yıl (tam eşleşme)" />
-                <input type="number" name="minYil" value="@Model.MinYil" class="form-control form-control-sm mb-3 shadow-sm" placeholder="Min yıl" />
-                <input type="number" name="maxYil" value="@Model.MaxYil" class="form-control form-control-sm mb-3 shadow-sm" placeholder="Max yıl" />
-                <input type="number" name="minKm" value="@Model.MinKm" class="form-control form-control-sm mb-3 shadow-sm" placeholder="Min km" />
-                <input type="number" name="maxKm" value="@Model.MaxKm" class="form-control form-control-sm mb-3 shadow-sm" placeholder="Max km" />
-                <input type="number" step="1000" name="minFiyat" value="@Model.MinFiyat" class="form-control form-control-sm mb-3 shadow-sm" placeholder="Min fiyat" />
-                <input type="number" step="1000" name="maxFiyat" value="@Model.MaxFiyat" class="form-control form-control-sm mb-4 shadow-sm" placeholder="Max fiyat" />
-
-                <button class="btn btn-warning w-100 fw-semibold shadow-sm btn-sm">Filtrele</button>
+                <div class="mb-3">
+                    <label class="form-label">Genel arama</label>
+                    <input type="text" name="searchString" value="@Model.SearchString" class="form-control form-control-sm" placeholder="Anahtar kelime" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Marka</label>
+                    <input type="text" name="brand" value="@Model.Brand" class="form-control form-control-sm" placeholder="Marka" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Model</label>
+                    <input type="text" name="model" value="@Model.Model" class="form-control form-control-sm" placeholder="Model" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Şehir</label>
+                    <input type="text" name="city" value="@Model.City" class="form-control form-control-sm" placeholder="Şehir" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Yakıt</label>
+                    <select name="yakitTuru" class="form-select form-select-sm">
+                        <option value="">Tümü</option>
+                        @foreach (var fuel in Enum.GetValues(typeof(FuelType)).Cast<FuelType>())
+                        {
+                            <option value="@fuel" selected="@(string.Equals(Model.YakitTuru, fuel.ToString(), StringComparison.OrdinalIgnoreCase))">@fuel.GetDisplayName()</option>
+                        }
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Vites</label>
+                    <select name="vites" class="form-select form-select-sm">
+                        <option value="">Tümü</option>
+                        @foreach (var g in Enum.GetValues(typeof(Gear)).Cast<Gear>())
+                        {
+                            <option value="@g" selected="@(string.Equals(Model.Vites, g.ToString(), StringComparison.OrdinalIgnoreCase))">@g.GetDisplayName()</option>
+                        }
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Kasa tipi</label>
+                    <select name="bodyType" class="form-select form-select-sm">
+                        <option value="">Tümü</option>
+                        @foreach (var body in Enum.GetValues(typeof(BodyType)).Cast<BodyType>())
+                        {
+                            <option value="@body" selected="@(string.Equals(Model.BodyType, body.ToString(), StringComparison.OrdinalIgnoreCase))">@body.GetDisplayName()</option>
+                        }
+                    </select>
+                </div>
+                <div class="row g-2 mb-3">
+                    <div class="col-6">
+                        <label class="form-label">Min yıl</label>
+                        <input type="number" name="minYil" value="@Model.MinYil" class="form-control form-control-sm" />
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label">Max yıl</label>
+                        <input type="number" name="maxYil" value="@Model.MaxYil" class="form-control form-control-sm" />
+                    </div>
+                </div>
+                <div class="row g-2 mb-3">
+                    <div class="col-6">
+                        <label class="form-label">Min km</label>
+                        <input type="number" name="minKm" value="@Model.MinKm" class="form-control form-control-sm" />
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label">Max km</label>
+                        <input type="number" name="maxKm" value="@Model.MaxKm" class="form-control form-control-sm" />
+                    </div>
+                </div>
+                <div class="row g-2 mb-3">
+                    <div class="col-6">
+                        <label class="form-label">Min fiyat</label>
+                        <input type="number" step="1000" name="minFiyat" value="@Model.MinFiyat" class="form-control form-control-sm" />
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label">Max fiyat</label>
+                        <input type="number" step="1000" name="maxFiyat" value="@Model.MaxFiyat" class="form-control form-control-sm" />
+                    </div>
+                </div>
+                <input type="hidden" name="renk" value="@Model.Renk" />
+                <input type="hidden" name="yil" value="@Model.Yil" />
+                <button type="submit" class="app-btn app-btn--primary w-100"><i class="bi bi-funnel"></i> Filtrele</button>
+                <a asp-controller="CarBrowse" asp-action="List" class="app-btn app-btn--outline w-100 mt-2 text-center">Temizle</a>
             </form>
-        </div>
+        </aside>
     </div>
 
-
-
-    <div class="col-md-9">
+    <div class="col-lg-9">
         @if (!string.IsNullOrWhiteSpace(Model.PostedBy))
         {
-            <div class="alert glass-alert border-0 shadow-sm mb-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
-                <span><strong>Satıcı filtresi:</strong> Bu üyenin onaylı ilanları listeleniyor.</span>
-                <a asp-controller="CarBrowse" asp-action="List" class="btn btn-sm btn-outline-light">Filtreyi kaldır</a>
+            <div class="section-card section-card--glass mb-3">
+                <div class="section-card__body d-flex flex-wrap align-items-center justify-content-between gap-2 py-3">
+                    <span><i class="bi bi-person-badge"></i> <strong>Satıcı filtresi</strong> — Bu üyenin onaylı ilanları</span>
+                    <a asp-controller="CarBrowse" asp-action="List" class="app-btn app-btn--outline app-btn--sm">Filtreyi kaldır</a>
+                </div>
             </div>
         }
+
         @if (Model.RecommendedCars.Count > 0)
         {
-            <div class="alert alert-info border-0 shadow-sm py-2 mb-3">
-                <strong>LLM Önerileri:</strong> Filtre kriterlerine göre ek önerilen araçlar aşağıda.
-            </div>
-            <div class="row row-cols-1 row-cols-md-2 g-3 mb-4">
-                @foreach (var suggested in Model.RecommendedCars)
-                {
-                    <div class="col">
-                        <div class="card border-0 shadow-sm">
-                            <div class="card-body py-2">
-                                <div class="d-flex justify-content-between align-items-center">
+            <div class="section-card mb-4">
+                <div class="section-card__body">
+                    <h2 class="h6 fw-bold mb-3"><i class="bi bi-stars text-primary"></i> Önerilen araçlar</h2>
+                    <div class="row row-cols-1 row-cols-md-2 g-3">
+                        @foreach (var suggested in Model.RecommendedCars)
+                        {
+                            <div class="col">
+                                <div class="surface-chip">
                                     <div>
-                                        <div class="fw-semibold">@(suggested.CatalogBrand ?? suggested.Brand) @suggested.Model</div>
-                                        <small class="text-muted">@(suggested.ModelYear?.ToString() ?? "-") | @(suggested.ListedPrice?.ToString("N0") ?? "0") TL</small>
+                                        <div class="fw-semibold text-main">@(suggested.CatalogBrand ?? suggested.Brand) @suggested.Model</div>
+                                        <small class="text-subtle">@(suggested.ModelYear?.ToString() ?? "-") · @(suggested.ListedPrice?.ToString("N0") ?? "0") TL</small>
                                     </div>
-                                    <a asp-controller="CarBrowse" asp-action="Details" asp-route-id="@suggested.Id" class="btn btn-outline-primary btn-sm">İncele</a>
+                                    <a asp-controller="CarBrowse" asp-action="Details" asp-route-id="@suggested.Id" class="app-btn app-btn--outline-dark app-btn--sm">İncele</a>
                                 </div>
                             </div>
-                        </div>
+                        }
                     </div>
-                }
+                </div>
             </div>
         }
+
         @if (Model.Cars != null && Model.Cars.Any())
         {
-            <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3">
+            <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4">
                 @foreach (var car in Model.Cars)
                 {
+                    var images = car.ImageUrls?.Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x.Trim()).ToArray() ?? Array.Empty<string>();
+                    if (images.Length == 0) images = ["https://via.placeholder.com/640x360?text=Arac"];
+                    var img0 = images[0].StartsWith("http", StringComparison.OrdinalIgnoreCase) ? images[0] : Url.Content($"~/Images/Upload/{images[0]}");
                     <div class="col">
-                        <div class="card listing-card h-100 shadow-sm border-0 rounded-4">
-                            <div id="carCarousel-@car.Id" class="carousel slide" data-bs-ride="carousel">
-                                <div class="carousel-inner">
-                                    @{
-                                        var images = car.ImageUrls?.Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x.Trim()).ToArray() ?? Array.Empty<string>();
-                                        if (images.Length == 0)
-                                        {
-                                            images = ["https://via.placeholder.com/640x360?text=Arac+Gorseli"];
-                                        }
-                                        for (int i = 0; i < images.Length; i++)
-                                        {
-                                            <div class="carousel-item @(i == 0 ? "active" : "")">
-                                                <img src="@(images[i].StartsWith("http", StringComparison.OrdinalIgnoreCase) ? images[i] : Url.Content($"~/Images/Upload/{images[i]}"))"
-                                                     class="d-block w-100 img-fluid rounded-top"
-                                                     alt="@car.Brand @car.Model"
-                                                     style="height: 160px; object-fit: cover;" />
-                                            </div>
-                                        }
-                                    }
-                                </div>
-                                <button class="carousel-control-prev" type="button" data-bs-target="#carCarousel-@car.Id" data-bs-slide="prev">
-                                    <span class="carousel-control-prev-icon"></span>
-                                    <span class="visually-hidden">Önceki</span>
-                                </button>
-                                <button class="carousel-control-next" type="button" data-bs-target="#carCarousel-@car.Id" data-bs-slide="next">
-                                    <span class="carousel-control-next-icon"></span>
-                                    <span class="visually-hidden">Sonraki</span>
-                                </button>
-                            </div>
-
-                            <div class="card-body py-3 px-3">
-                                <h6 class="card-title fw-semibold mb-2 text-dark small">@(car.CatalogBrand ?? car.Brand) @car.Model</h6>
-                                <p class="card-text text-muted small mb-2">
-                                    Renk: @car.Color<br />
-                                    Yıl: @(car.ModelYear)
-                                </p>
-                                <div class="listing-price mb-2">
-                                    @(car.ListedPrice.HasValue ? $"{car.ListedPrice.Value:N0} TL" : "Fiyat bilgisi yok")
-                                </div>
+                        <article class="car-card">
+                            <div class="car-card__media">
                                 @if (Model.ReliabilityScores is not null && Model.ReliabilityScores.TryGetValue(car.Id, out var trust))
                                 {
-                                    <div class="mb-2 small">
-                                        <span class="badge @(trust.Label == "High" ? "bg-success" : trust.Label == "Medium" ? "bg-warning text-dark" : "bg-danger")">
-                                            @trust.TrustLevelTr · @trust.Score/100
-                                        </span>
-                                        @if (!string.IsNullOrWhiteSpace(trust.UserExplanation))
+                                    <span class="car-card__badge-trust app-badge @(trust.Label == "High" ? "app-badge--success" : trust.Label == "Medium" ? "app-badge--warning" : "app-badge--danger")">
+                                        @trust.TrustLevelTr · @trust.Score
+                                    </span>
+                                }
+                                <div id="carCarousel-@car.Id" class="carousel slide" data-bs-ride="carousel">
+                                    <div class="carousel-inner">
+                                        @for (int i = 0; i < images.Length; i++)
                                         {
-                                            <div class="text-muted mt-1" style="font-size: 0.78rem; line-height: 1.35;">@trust.UserExplanation</div>
+                                            var src = images[i].StartsWith("http", StringComparison.OrdinalIgnoreCase) ? images[i] : Url.Content($"~/Images/Upload/{images[i]}");
+                                            <div class="carousel-item @(i == 0 ? "active" : "")">
+                                                <img src="@src" class="d-block w-100" alt="@car.Brand @car.Model" />
+                                            </div>
                                         }
                                     </div>
-                                }
-                                <div class="d-grid gap-2">
-                                    @if (User.IsInRole("Admin"))
+                                    @if (images.Length > 1)
                                     {
-                                        <a asp-controller="CarBrowse" asp-action="Details" asp-route-id="@car.Id" class="btn btn-outline-primary btn-sm">Detaylar</a>
-                                        <a asp-controller="CarManagement" asp-action="Edit" asp-route-id="@car.Id" class="btn btn-outline-secondary btn-sm">Güncelle</a>
-                                        <a asp-controller="CarManagement" asp-action="Delete" asp-route-id="@car.Id" class="btn btn-outline-danger btn-sm">Sil</a>
-
+                                        <button class="carousel-control-prev" type="button" data-bs-target="#carCarousel-@car.Id" data-bs-slide="prev"><span class="carousel-control-prev-icon"></span></button>
+                                        <button class="carousel-control-next" type="button" data-bs-target="#carCarousel-@car.Id" data-bs-slide="next"><span class="carousel-control-next-icon"></span></button>
                                     }
-                                    else
-                                    {
-                                        <a asp-controller="CarBrowse" asp-action="Details" asp-route-id="@car.Id" class="btn btn-outline-primary btn-sm">Detaylar</a>
-                                    }
-                                    
-                                    
                                 </div>
                             </div>
-                        </div>
+                            <div class="car-card__body">
+                                <h3 class="car-card__title">@(car.CatalogBrand ?? car.Brand) @car.Model</h3>
+                                <div class="car-card__price">@(car.ListedPrice.HasValue ? $"{car.ListedPrice.Value:N0} TL" : "Fiyat yok")</div>
+                                <div class="car-card__specs">
+                                    @if (car.ModelYear.HasValue) { <span class="app-badge app-badge--muted"><i class="bi bi-calendar3"></i> @car.ModelYear</span> }
+                                    @if (car.OdometerKm.HasValue) { <span class="app-badge app-badge--muted"><i class="bi bi-speedometer2"></i> @car.OdometerKm.Value.ToString("N0") km</span> }
+                                    <span class="app-badge app-badge--muted"><i class="bi bi-fuel-pump"></i> @car.FuelType.GetDisplayName()</span>
+                                    <span class="app-badge app-badge--muted"><i class="bi bi-gear"></i> @car.Transmission.GetDisplayName()</span>
+                                    @if (!string.IsNullOrWhiteSpace(car.City)) { <span class="app-badge app-badge--muted"><i class="bi bi-geo-alt"></i> @car.City</span> }
+                                </div>
+                                <div class="car-card__footer">
+                                    <a asp-controller="CarBrowse" asp-action="Details" asp-route-id="@car.Id" class="app-btn app-btn--primary w-100">Detayları Gör</a>
+                                    @if (User.IsInRole("Admin"))
+                                    {
+                                        <div class="d-flex gap-2">
+                                            <a asp-controller="CarManagement" asp-action="Edit" asp-route-id="@car.Id" class="app-btn app-btn--secondary app-btn--sm flex-fill">Düzenle</a>
+                                            <a asp-controller="CarManagement" asp-action="Delete" asp-route-id="@car.Id" class="app-btn app-btn--danger app-btn--sm flex-fill">Sil</a>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                        </article>
                     </div>
                 }
             </div>
         }
         else
         {
-            <div class="alert alert-warning text-center">Gösterilecek araç bulunamadı.</div>
+            ViewData["EmptyIcon"] = "bi-car-front";
+            ViewData["EmptyTitle"] = "Henüz ilan bulunamadı";
+            ViewData["EmptyText"] = "Filtreleri gevşeterek tekrar deneyin veya yeni ilan ekleyin.";
+            <partial name="_EmptyState" />
+            <div class="text-center mt-3">
+                <a asp-controller="CarBrowse" asp-action="List" class="app-btn app-btn--outline me-2">Filtreleri temizle</a>
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <a asp-controller="CarManagement" asp-action="Index" class="app-btn app-btn--primary">Araç ekle</a>
+                }
+            </div>
         }
     </div>
 </div>

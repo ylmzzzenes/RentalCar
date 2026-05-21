@@ -3,9 +3,12 @@
     ViewData["Title"] = "Kullanici Yonetimi";
 }
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h2 class="mb-0">Kullanici Yonetimi</h2>
-    <a asp-action="Dashboard" class="btn btn-outline-light btn-sm">Panele Don</a>
+@{
+    ViewData["PageTitle"] = "Kullanıcı Yönetimi";
+}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <partial name="_PageHeader" />
+    <a asp-action="Dashboard" class="app-btn app-btn--outline app-btn--sm">Panele dön</a>
 </div>
 
 @if (TempData["AdminError"] is string error && !string.IsNullOrWhiteSpace(error))
@@ -13,8 +16,9 @@
     <div class="alert alert-danger">@error</div>
 }
 
+<div class="app-table-wrap">
 <div class="table-responsive">
-    <table class="table table-dark table-hover align-middle">
+    <table class="table app-table align-middle mb-0">
         <thead>
             <tr>
                 <th>Kullanici</th>
@@ -82,4 +86,5 @@
             }
         </tbody>
     </table>
+</div>
 </div>

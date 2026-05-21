@@ -1,0 +1,17 @@
+@{
+    var title = ViewData["CtaTitle"] as string ?? "Keşfetmeye devam et";
+    var text = ViewData["CtaText"] as string;
+    var actionText = ViewData["CtaActionText"] as string ?? "İlanları incele";
+    var actionUrl = ViewData["CtaActionUrl"] as string ?? Url.Action("List", "CarBrowse");
+}
+
+<div class="cta-banner">
+    <div>
+        <div class="cta-banner__title">@title</div>
+        @if (!string.IsNullOrWhiteSpace(text))
+        {
+            <p class="cta-banner__text">@text</p>
+        }
+    </div>
+    <a href="@actionUrl" class="app-btn app-btn--primary app-btn--sm flex-shrink-0">@actionText</a>
+</div>

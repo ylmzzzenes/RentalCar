@@ -1,17 +1,16 @@
 @model List<RentalCar.Domain.Entities.Car>
 @using RentalCar.Domain.Enums
+@using RentalCar.Domain.Extensions
 
 @{
-    ViewBag.Title = "Ana Sayfa";
+    ViewData["Title"] = "Anasayfa";
 }
 
-
-<div class="auth-hero mb-5 text-center">
-    <h1 class="auth-title display-6">Satilik Ilanlari Inceleyin, Guvenle Karar Verin</h1>
-    <p class="auth-subtitle">Fiyat analizi, ilan guvenilirligi ve AI destekli satin alma onerileriyle aradiginiz araca ulasin.</p>
-
-    <div class="mx-auto" style="max-width: 700px;">
-        <form method="get" asp-controller="CarBrowse" asp-action="List" class="row g-2">
+<section class="list-hero text-center mb-5">
+    <h1 class="page-header__title mb-2">Satılık ilanları inceleyin, güvenle karar verin</h1>
+    <p class="page-header__subtitle mx-auto mb-4">Fiyat analizi, ilan güvenilirliği ve AI destekli satın alma önerileriyle aradığınız araca ulaşın.</p>
+    <div class="mx-auto" style="max-width: 720px;">
+        <form method="get" asp-controller="CarBrowse" asp-action="List" class="row g-2 text-start">
             <div class="col-md-4">
                 <input type="text" name="brand" class="form-control form-control-sm" placeholder="Marka" />
             </div>
@@ -19,11 +18,11 @@
                 <input type="text" name="model" class="form-control form-control-sm" placeholder="Model" />
             </div>
             <div class="col-md-4">
-                <input type="text" name="renk" class="form-control form-control-sm" placeholder="Renk" />
+                <input type="text" name="city" class="form-control form-control-sm" placeholder="Şehir" />
             </div>
             <div class="col-md-4">
                 <select name="yakitTuru" class="form-select form-select-sm">
-                    <option value="">Yakıt Türü</option>
+                    <option value="">Yakıt türü</option>
                     @foreach (var fuel in Enum.GetValues(typeof(FuelType)))
                     {
                         <option value="@fuel">@fuel</option>
@@ -32,77 +31,70 @@
             </div>
             <div class="col-md-4">
                 <select name="vites" class="form-select form-select-sm">
-                    <option value="">Vites Türü</option>
+                    <option value="">Vites</option>
                     @foreach (var g in Enum.GetValues(typeof(Gear)))
                     {
                         <option value="@g">@g</option>
                     }
                 </select>
             </div>
-            <div class="col-md-4">
-                <select name="bodyType" class="form-select form-select-sm">
-                    <option value="">Kasa Tipi</option>
-                    @foreach (var body in Enum.GetValues(typeof(BodyType)))
-                    {
-                        <option value="@body">@body</option>
-                    }
-                </select>
-            </div>
-            <div class="col-md-6">
-                <input type="number" name="yil" class="form-control form-control-sm" placeholder="Yıl" />
-            </div>
-            <div class="col-md-6 d-grid">
-                <button class="btn btn-primary-gradient btn-sm fw-semibold">Filtrele</button>
+            <div class="col-md-4 d-grid">
+                <button type="submit" class="app-btn app-btn--primary"><i class="bi bi-search"></i> İlanları ara</button>
             </div>
         </form>
     </div>
-</div>
+</section>
 
 @if (Model != null && Model.Any())
 {
-    <div class="container my-5">
-        <h2 class="text-center fw-bold mb-4">Vitrindeki Araclar</h2>
+    <section class="mb-5">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="h4 fw-bold text-white mb-0">Vitrindeki araçlar</h2>
+            <a asp-controller="CarBrowse" asp-action="List" class="app-btn app-btn--outline app-btn--sm">Tüm ilanlar</a>
+        </div>
         <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
-            @foreach (var car in Model)
+            @foreach (var car in Model.Take(6))
             {
+                var cover = car.ImageUrls.FirstOrDefault();
+                var imgSrc = string.IsNullOrWhiteSpace(cover) ? "https://via.placeholder.com/640x360?text=Arac" : Url.Content($"~/Images/Upload/{cover}");
                 <div class="col">
-                    <div class="card h-100 border-0 rounded-4 auth-hero">
-                        @{
-                            var cover = car.ImageUrls.FirstOrDefault();
-                        }
-                        <img src="@(string.IsNullOrWhiteSpace(cover) ? "https://via.placeholder.com/640x360?text=Arac+Gorseli" : Url.Content($"~/Images/Upload/{cover}"))"
-                             class="card-img-top rounded-top-4"
-                             alt="@car.Brand @car.Model"
-                             style="height: 180px; object-fit: cover;" />
-                        <div class="card-body text-center">
-                            <h6 class="card-title fw-bold text-light">@(car.CatalogBrand ?? car.Brand) @car.Model</h6>
-                            <p class="card-text small text-secondary">Renk: @car.Color | Yıl: @(car.ModelYear)</p>
-                            <a asp-controller="CarBrowse" asp-action="Details" asp-route-id="@car.Id" class="btn btn-outline-light btn-sm">Ilan Detay</a>
+                    <article class="car-card">
+                        <div class="car-card__media"><img src="@imgSrc" alt="@car.Model" /></div>
+                        <div class="car-card__body">
+                            <h3 class="car-card__title">@(car.CatalogBrand ?? car.Brand) @car.Model</h3>
+                            <div class="car-card__price">@(car.ListedPrice?.ToString("N0") ?? "-") TL</div>
+                            <div class="car-card__specs">
+                                @if (car.ModelYear.HasValue) { <span class="app-badge app-badge--muted">@car.ModelYear</span> }
+                                @if (!string.IsNullOrWhiteSpace(car.Color)) { <span class="app-badge app-badge--muted">@car.Color</span> }
+                            </div>
+                            <a asp-controller="CarBrowse" asp-action="Details" asp-route-id="@car.Id" class="app-btn app-btn--primary w-100">İlan detay</a>
                         </div>
-                    </div>
+                    </article>
                 </div>
             }
         </div>
-    </div>
+    </section>
 }
 else
 {
-    <div class="glass-alert text-center my-4 p-3">Henuz vitrinde gosterilecek arac bulunamadi.</div>
+    ViewData["EmptyIcon"] = "bi-car-front";
+    ViewData["EmptyTitle"] = "Henüz vitrin ilanı yok";
+    ViewData["EmptyText"] = "İlk ilanı ekleyerek vitrini oluşturabilirsiniz.";
+    <partial name="_EmptyState" />
 }
 
-
-<div class="row align-items-center auth-hero p-4 mt-5 rounded-4">
-    <div class="col-md-6 text-center mb-3 mb-md-0">
-        <img src="/images/Home.jpeg" alt="Araba" class="img-fluid rounded-4 shadow-sm" style="max-height: 280px;" />
+<section class="section-card mt-5">
+    <div class="section-card__body">
+        <div class="row align-items-center g-4">
+            <div class="col-md-5 text-center">
+                <img src="/images/Home.jpeg" alt="Araç satış" class="img-fluid rounded-4" style="max-height: 260px; object-fit: cover;" />
+            </div>
+            <div class="col-md-7">
+                <h3 class="fw-bold mb-3">CarSales Bayi Portalı</h3>
+                <p class="text-muted">Türkiye genelindeki araç alıcı ve satıcılarını güvenli, hızlı ve şeffaf bir ortamda buluşturan modern satış platformu.</p>
+                <p class="text-muted">Kolay ilan verme, akıllı filtreleme ve AI destekli karar araçları ile süreci dijitalleştiriyoruz.</p>
+                <a asp-controller="Home" asp-action="About" class="app-btn app-btn--outline-dark app-btn--sm">Hakkımızda</a>
+            </div>
+        </div>
     </div>
-    <div class="col-md-6">
-        <h3 class="fw-bold mb-3">Hakkimizda</h3>
-        <p class="text-secondary">
-            <strong>RentalCar</strong>, Turkiye genelindeki arac sahipleri ve alicilari guvenli, hizli ve seffaf bir ortamda bulusturan modern bir arac platformudur.
-        </p>
-        <p class="text-secondary">
-            Kolay ilan verme, akilli filtreleme ve hizli iletisim ozellikleri ile sureci dijitallestiriyoruz.
-        </p>
-        <a asp-controller="Home" asp-action="About" class="btn btn-outline-light btn-sm">Hakkimizda Detay</a>
-    </div>
-</div>
+</section>

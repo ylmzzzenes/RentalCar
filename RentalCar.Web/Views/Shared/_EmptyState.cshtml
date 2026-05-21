@@ -1,0 +1,14 @@
+@{
+    var icon = ViewData["EmptyIcon"] as string ?? "bi-inbox";
+    var title = ViewData["EmptyTitle"] as string ?? "Kayıt bulunamadı";
+    var text = ViewData["EmptyText"] as string;
+}
+
+<div class="empty-state">
+    <div class="empty-state__icon"><i class="bi @icon"></i></div>
+    <h3 class="empty-state__title">@title</h3>
+    @if (!string.IsNullOrWhiteSpace(text))
+    {
+        <p class="empty-state__text">@text</p>
+    }
+</div>

@@ -1,101 +1,92 @@
 @model RentalCar.ViewModels.Admin.AdminDashboardViewModel
 @{
     ViewData["Title"] = "Admin Paneli";
+    ViewData["PageTitle"] = "Yönetim Paneli";
+    ViewData["PageSubtitle"] = "Sistem genelindeki tüm işlemleri buradan yönetebilirsiniz.";
 }
 
 @if (TempData["AdminSuccess"] is string ok && !string.IsNullOrWhiteSpace(ok))
 {
-    <div class="alert alert-success">@ok</div>
+    <div class="alert alert-success border-0 rounded-3 mb-3">@ok</div>
 }
 @if (TempData["AdminError"] is string err && !string.IsNullOrWhiteSpace(err))
 {
-    <div class="alert alert-danger">@err</div>
+    <div class="alert alert-danger border-0 rounded-3 mb-3">@err</div>
 }
 
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
-    <div>
-        <h2 class="mb-1">Yonetim Paneli</h2>
-        <p class="text-muted mb-0">Sistem genelindeki tum islemleri buradan yonetebilirsiniz.</p>
-    </div>
+<partial name="_PageHeader" />
+
+<div class="admin-quick-nav mb-4">
+    <a asp-action="Users" class="app-btn app-btn--outline app-btn--sm"><i class="bi bi-people"></i> Kullanıcılar</a>
+    <a asp-action="Cars" class="app-btn app-btn--outline app-btn--sm"><i class="bi bi-car-front"></i> İlanlar</a>
+    <a asp-action="Comments" class="app-btn app-btn--outline app-btn--sm"><i class="bi bi-chat-dots"></i> Yorumlar</a>
+    <a asp-action="Ratings" class="app-btn app-btn--outline app-btn--sm"><i class="bi bi-star"></i> Puanlar</a>
+    <a asp-action="Favorites" class="app-btn app-btn--outline app-btn--sm"><i class="bi bi-heart"></i> Favoriler</a>
+    <a asp-action="LlmBenchmark" class="app-btn app-btn--outline app-btn--sm"><i class="bi bi-cpu"></i> LLM karşılaştırma</a>
+</div>
+
+<div class="admin-tool-card">
+    <h5 class="fw-bold mb-2"><i class="bi bi-images"></i> Katalog araç görselleri</h5>
+    <p class="text-muted small mb-3">
+        Katalogda URL tanımlı modeller için görseller indirilir ve ilan kaydına <strong>yerel dosya adı</strong> yazılır.
+        İlanda hiç görsel yoksa ilk buton yeterli; <code>http...</code> adresi kalmışsa ikinci butonu kullanın.
+    </p>
     <div class="d-flex flex-wrap gap-2">
-        <a asp-action="Users" class="btn btn-outline-light">Kullanicilar</a>
-        <a asp-action="Cars" class="btn btn-outline-light">Ilanlar</a>
-        <a asp-action="Comments" class="btn btn-outline-light">Yorumlar</a>
-        <a asp-action="Ratings" class="btn btn-outline-light">Puanlar</a>
-        <a asp-action="Favorites" class="btn btn-outline-light">Favoriler</a>
+        <a asp-action="ExportCarBrandModelsJson" class="app-btn app-btn--secondary app-btn--sm">Marka-model JSON indir</a>
+        <form asp-action="SyncCatalogCarImages" method="post" class="d-inline">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="replaceRemoteUrls" value="false" />
+            <button type="submit" class="app-btn app-btn--primary app-btn--sm">Boş görselli ilanlar</button>
+        </form>
+        <form asp-action="SyncCatalogCarImages" method="post" class="d-inline" onsubmit="return confirm('Uzak http görselleri yerel dosyayla değiştirilecek. Devam?');">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="replaceRemoteUrls" value="true" />
+            <button type="submit" class="app-btn app-btn--secondary app-btn--sm">HTTP görselleri yerelleştir</button>
+        </form>
     </div>
 </div>
 
-<div class="card border-secondary mb-4">
-    <div class="card-body">
-        <h5 class="card-title">Katalog arac gorselleri</h5>
-        <p class="text-muted small mb-3">
-            Katalogda URL tanimli modeller icin gorseller indirilir ve ilan kaydina <strong>yerel dosya adi</strong> yazilir.
-            <strong>Dikkat:</strong> Ilanda hic gorsem yoksa ilk buton yeterli. AI/katalog sonrasi <code>http...</code> adresi kalmissa guncelleme icin <strong>ikinci butonu</strong> kullanin (yerel yuklenen dosyalar korunur).
-        </p>
-        <div class="d-flex flex-wrap gap-2 align-items-center">
-            <a asp-action="ExportCarBrandModelsJson" class="btn btn-outline-info btn-sm">Marka-model listesini indir (JSON)</a>
-            <form asp-action="SyncCatalogCarImages" method="post" class="d-inline-flex flex-wrap align-items-center gap-2">
-                @Html.AntiForgeryToken()
-                <input type="hidden" name="replaceRemoteUrls" value="false" />
-                <button type="submit" class="btn btn-primary btn-sm">Yalnizca bos gorselli ilanlar</button>
-            </form>
-            <form asp-action="SyncCatalogCarImages" method="post" class="d-inline-flex flex-wrap align-items-center gap-2" onsubmit="return confirm('http ile baslayan uzak gorsel adresleri yerel dosyayla degistirilecek. Elle yuklenen dosya adlari korunur. Devam mi?');">
-                @Html.AntiForgeryToken()
-                <input type="hidden" name="replaceRemoteUrls" value="true" />
-                <button type="submit" class="btn btn-warning btn-sm">Uzak http gorsellerini yerel dosyaya cevir</button>
-            </form>
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-4">
+        <div class="stat-card">
+            <div class="stat-card__icon"><i class="bi bi-people"></i></div>
+            <div class="stat-card__label">Toplam kullanıcı</div>
+            <div class="stat-card__value">@Model.TotalUsers</div>
         </div>
     </div>
-</div>
-
-<div class="row g-3">
-    <div class="col-md-4">
-        <div class="card bg-dark text-white border-0 h-100">
-            <div class="card-body">
-                <h6 class="text-uppercase text-secondary">Toplam Kullanici</h6>
-                <h3 class="mb-0">@Model.TotalUsers</h3>
-            </div>
+    <div class="col-6 col-md-4">
+        <div class="stat-card">
+            <div class="stat-card__icon"><i class="bi bi-car-front"></i></div>
+            <div class="stat-card__label">Toplam ilan</div>
+            <div class="stat-card__value">@Model.TotalCars</div>
         </div>
     </div>
-    <div class="col-md-4">
-        <div class="card bg-dark text-white border-0 h-100">
-            <div class="card-body">
-                <h6 class="text-uppercase text-secondary">Toplam Ilan</h6>
-                <h3 class="mb-0">@Model.TotalCars</h3>
-            </div>
+    <div class="col-6 col-md-4">
+        <div class="stat-card">
+            <div class="stat-card__icon"><i class="bi bi-hourglass-split"></i></div>
+            <div class="stat-card__label">Onay bekleyen</div>
+            <div class="stat-card__value">@Model.PendingCars</div>
         </div>
     </div>
-    <div class="col-md-4">
-        <div class="card bg-dark text-white border-0 h-100">
-            <div class="card-body">
-                <h6 class="text-uppercase text-secondary">Onay Bekleyen Ilan</h6>
-                <h3 class="mb-0">@Model.PendingCars</h3>
-            </div>
+    <div class="col-6 col-md-4">
+        <div class="stat-card">
+            <div class="stat-card__icon"><i class="bi bi-chat-dots"></i></div>
+            <div class="stat-card__label">Yorumlar</div>
+            <div class="stat-card__value">@Model.TotalComments</div>
         </div>
     </div>
-    <div class="col-md-4">
-        <div class="card bg-dark text-white border-0 h-100">
-            <div class="card-body">
-                <h6 class="text-uppercase text-secondary">Yorumlar</h6>
-                <h3 class="mb-0">@Model.TotalComments</h3>
-            </div>
+    <div class="col-6 col-md-4">
+        <div class="stat-card">
+            <div class="stat-card__icon"><i class="bi bi-star"></i></div>
+            <div class="stat-card__label">Puanlar</div>
+            <div class="stat-card__value">@Model.TotalRatings</div>
         </div>
     </div>
-    <div class="col-md-4">
-        <div class="card bg-dark text-white border-0 h-100">
-            <div class="card-body">
-                <h6 class="text-uppercase text-secondary">Puanlar</h6>
-                <h3 class="mb-0">@Model.TotalRatings</h3>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-4">
-        <div class="card bg-dark text-white border-0 h-100">
-            <div class="card-body">
-                <h6 class="text-uppercase text-secondary">Favoriler</h6>
-                <h3 class="mb-0">@Model.TotalFavorites</h3>
-            </div>
+    <div class="col-6 col-md-4">
+        <div class="stat-card">
+            <div class="stat-card__icon"><i class="bi bi-heart"></i></div>
+            <div class="stat-card__label">Favoriler</div>
+            <div class="stat-card__value">@Model.TotalFavorites</div>
         </div>
     </div>
 </div>

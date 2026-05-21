@@ -1,13 +1,19 @@
 <div id="ai-chat-widget" class="ai-chat-widget">
-    <button id="ai-chat-toggle" type="button" class="ai-chat-toggle">AI Asistan</button>
+    <button id="ai-chat-toggle" type="button" class="ai-chat-toggle" aria-label="AI Asistan">
+        <i class="bi bi-stars"></i>
+        <span class="ai-chat-label">AI Asistan</span>
+    </button>
     <div id="ai-chat-panel" class="ai-chat-panel d-none">
         <div class="ai-chat-header">
-            <strong>RentalCar AI Assistant</strong>
-            <button id="ai-chat-close" type="button" class="btn btn-sm btn-outline-light">Kapat</button>
+            <div>
+                <strong>CarSales AI</strong>
+                <div class="small opacity-75">Satış ve ilan asistanı</div>
+            </div>
+            <button id="ai-chat-close" type="button" class="app-btn app-btn--outline app-btn--sm">Kapat</button>
         </div>
         <div id="ai-chat-messages" class="ai-chat-messages">
             <div class="ai-bubble ai-bubble-assistant">
-                Merhaba! Satilik ilan arayabilir, ilan fiyat analizi ve satin alma onerisi isteyebilirsin.
+                Merhaba! Satılık ilan arayabilir, fiyat analizi ve satın alma önerisi isteyebilirsin.
             </div>
         </div>
         <div id="ai-chat-cars" class="ai-chat-cards"></div>
@@ -15,12 +21,12 @@
             <form id="ai-chat-form">
                 @Html.AntiForgeryToken()
                 <div class="input-group">
-                    <input id="ai-chat-input" class="form-control" maxlength="1000" placeholder="Ornek: Istanbul ucuz SUV veya 175 numarali arac pahali mi" />
-                    <button class="btn btn-primary-gradient" type="submit">Gonder</button>
+                    <input id="ai-chat-input" class="form-control" maxlength="1000" placeholder="Örn: İstanbul SUV veya araç 175 pahalı mı?" />
+                    <button class="app-btn app-btn--primary" type="submit"><i class="bi bi-send"></i></button>
                 </div>
             </form>
-            <button id="ai-apply-filters" type="button" class="btn btn-outline-light btn-sm mt-2 d-none">
-                Filtreyi Ilanlara Uygula
+            <button id="ai-apply-filters" type="button" class="app-btn app-btn--outline app-btn--sm mt-2 w-100 d-none">
+                Filtreyi ilanlara uygula
             </button>
         </div>
     </div>

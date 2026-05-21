@@ -10,7 +10,7 @@
     <p class="auth-subtitle">Hizli bir kayitla platformun tum ozelliklerini kullanmaya basla.</p>
 
     <form asp-controller="Account" asp-action="Create" method="post">
-        <div asp-validation-summary="All" class="alert alert-danger py-2"></div>
+        <div asp-validation-summary="All" class="alert alert-danger py-2 mb-3" role="alert"></div>
 
         <div class="mb-3">
             <label asp-for="FullName" class="form-label">Ad Soyad</label>

@@ -6,8 +6,11 @@ html {
 body {
     min-height: 100vh;
     margin: 0;
-    color: #e9ecf4;
-    background: radial-gradient(circle at top left, #1f2f5f 0%, #0a1024 45%, #060913 100%);
+    color: #F8FAFC;
+    background:
+        radial-gradient(circle at top left, rgba(124, 58, 237, 0.18), transparent 32rem),
+        radial-gradient(circle at top right, rgba(37, 99, 235, 0.14), transparent 30rem),
+        #070B16;
     font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
 }
 
@@ -111,21 +114,21 @@ body {
 
 .form-control,
 .form-select {
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    background-color: rgba(255, 255, 255, 0.05);
-    color: #f0f3ff;
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    background: rgba(15, 23, 42, 0.86);
+    color: #F8FAFC;
 }
 
 .form-control::placeholder {
-    color: #95a0ca;
+    color: #94A3B8;
 }
 
 .form-control:focus,
 .form-select:focus {
-    color: #fff;
-    border-color: #7a83ff;
-    box-shadow: 0 0 0 0.2rem rgba(122, 131, 255, 0.25);
-    background-color: rgba(255, 255, 255, 0.08);
+    color: #F8FAFC;
+    border-color: #7C3AED;
+    box-shadow: 0 0 0 4px rgba(124, 58, 237, 0.16);
+    background: rgba(15, 23, 42, 0.95);
 }
 
 .form-check-label,
@@ -146,18 +149,28 @@ label {
     border-radius: 1rem;
 }
 
-.listing-card {
-    border: 1px solid rgba(255, 255, 255, 0.08) !important;
-    transition: transform 0.15s ease, box-shadow 0.15s ease;
+.listing-card,
+.car-detail-sim-card {
+    background: linear-gradient(135deg, rgba(15, 23, 42, 0.96), rgba(30, 41, 59, 0.88)) !important;
+    border: 1px solid rgba(148, 163, 184, 0.16) !important;
+    transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    color: #F8FAFC;
 }
 
-.listing-card:hover {
+.listing-card:hover,
+.car-detail-sim-card:hover {
     transform: translateY(-3px);
-    box-shadow: 0 16px 32px rgba(2, 8, 24, 0.35);
+    border-color: rgba(124, 58, 237, 0.45) !important;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
+}
+
+.listing-card .card-body,
+.car-detail-sim-card .card-body {
+    color: #CBD5E1;
 }
 
 .listing-price {
-    color: #1d9c59;
+    color: #86efac;
     font-weight: 700;
 }
 
@@ -292,7 +305,7 @@ label {
 }
 
 .car-detail-seller-card.sticky-lg-top {
-    top: 5.5rem;
+    top: calc(var(--navbar-height, 4.25rem) + 0.75rem);
 }
 
 .spec-tile {
@@ -400,6 +413,15 @@ label {
     color: #d4dcf5 !important;
     line-height: 1.5;
     margin-top: 0.35rem;
+}
+
+/* Hata yokken boş kırmızı doğrulama kutusunu gizle */
+.validation-summary-valid {
+    display: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    min-height: 0 !important;
+    border: none !important;
 }
 
 /* Koyu arka planda doğrulama / hata metinleri */

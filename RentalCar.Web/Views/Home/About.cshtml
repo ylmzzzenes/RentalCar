@@ -1,90 +1,98 @@
 ﻿@{
-    ViewBag.Title = "Hakkımızda";
+    ViewData["Title"] = "Hakkımızda";
 }
 
-<div class="container my-5">
-    <div class="card shadow-lg border-0 rounded-4 overflow-hidden">
-        <div class="card-header bg-dark text-white text-center py-4 fs-3 fw-bold rounded-top-4 text-uppercase letter-spacing-1">
-            HAKKIMIZDA
-        </div>
+<div class="about-page section-stack">
+    <section class="about-hero">
+        <h1 class="about-hero__title">CarSales Bayi Portalı</h1>
+        <p class="about-hero__lead">
+            Türkiye genelinde bayilerin araç satış operasyonlarını tek panelde yönetmesini sağlayan,
+            AI destekli ve güven odaklı dijital satış platformu.
+        </p>
+    </section>
 
-        <div class="card-body px-5 py-4 fs-5 text-secondary bg-white">
-            <p class="mb-4">
-                <strong class="text-dark">CARSALES Bayi Portalı</strong>, otomotiv sektöründe dijitalleşmenin gücünü bayilerle buluşturan modern bir satış platformudur.
-            </p>
+    <section class="about-feature-grid">
+        <article class="about-feature-card">
+            <div class="about-feature-card__icon"><i class="bi bi-lightning-charge-fill"></i></div>
+            <h3>Hızlı ilan yönetimi</h3>
+            <p>Marka, model ve teknik bilgileri girerek dakikalar içinde yayına alın; AI açıklama ve fiyat bandı otomatik üretilir.</p>
+        </article>
+        <article class="about-feature-card">
+            <div class="about-feature-card__icon"><i class="bi bi-grid-1x2-fill"></i></div>
+            <h3>Stok ve satış takibi</h3>
+            <p>Tüm envanterinizi tek ekrandan izleyin; onay süreçleri ve ilan durumları şeffaf şekilde yönetilir.</p>
+        </article>
+        <article class="about-feature-card">
+            <div class="about-feature-card__icon"><i class="bi bi-stars"></i></div>
+            <h3>AI destekli karar</h3>
+            <p>Asistan ile ilan arayın; kural tabanlı piyasa kıyası ve satın alma önerileriyle hızlı karar verin.</p>
+        </article>
+        <article class="about-feature-card">
+            <div class="about-feature-card__icon"><i class="bi bi-shield-check"></i></div>
+            <h3>Güvenilirlik skoru</h3>
+            <p>İlan kalitesi ve güven skoru ile alıcıya şeffaf, ölçülebilir bir deneyim sunun.</p>
+        </article>
+    </section>
 
-            <p class="mb-4">
-                Bayilerin araç satış süreçlerini hızlı, şeffaf ve erişilebilir hale getirmeyi amaçlayan sistemimiz;
-                operasyonel verimliliği artırırken müşteri etkileşimini güçlendirir.
-            </p>
-
-            <p class="mb-4">
-                <strong class="text-dark">CARSALES</strong>, sektörel deneyim ve saha ihtiyaçlarına dayalı olarak geliştirilmiş bir teknolojik çözümdür.
-            </p>
-
-            <hr class="my-4" />
-
-            <h4 class="fw-bold text-dark mb-3">🚀 Neler Sunuyoruz?</h4>
-            <ul class="list-group list-group-flush shadow-sm rounded-3 mb-4">
-                <li class="list-group-item bg-light">Araç ilanlarını saniyeler içinde oluşturma</li>
-                <li class="list-group-item bg-light">Tüm stoklara tek panelden erişim ve analiz</li>
-                <li class="list-group-item bg-light">Anlık müşteri etkileşimleri</li>
-                <li class="list-group-item bg-light">Kampanya yönetimi ve rezervasyon araçları</li>
-                <li class="list-group-item bg-light">Gelişmiş dijital satış asistanı altyapısı</li>
-            </ul>
-
-            <h4 class="fw-bold text-dark mt-5 mb-3">💡 Neden CARSALES?</h4>
-            <p class="mb-4">
-                Çünkü yalnızca bir platform değil, sektörel ihtiyaçlara çözüm sunan bir yol arkadaşıyız.
-                Tüm geliştirmelerimiz, bayi yöneticilerinin görüşleri ve saha analizleriyle şekillendirilmiştir.
-            </p>
-
-            <ul class="list-group list-group-flush shadow-sm rounded-3 mb-4">
-                <li class="list-group-item bg-light">Kullanıcı dostu ve teknik bilgi gerektirmeyen arayüz</li>
-                <li class="list-group-item bg-light">Yüksek güvenlikli veri yönetimi</li>
-                <li class="list-group-item bg-light">Mobil cihazlara tam uyum</li>
-                <li class="list-group-item bg-light">7/24 teknik destek</li>
-            </ul>
-
-            <div class="row mt-5">
-                <div class="col-md-6 mb-4">
-                    <div class="p-4 border rounded-3 shadow-sm h-100 bg-white">
-                        <h4 class="fw-bold text-dark mb-3">🎯 Misyonumuz</h4>
-                        <p>
-                            Tüm otomotiv bayilerini dijital dönüşümle tanıştırarak satış gücünü artırmak ve müşteri memnuniyetini üst seviyeye taşımaktır.
-                        </p>
+    <section class="section-card">
+        <div class="section-card__body">
+            <h2 class="h5 fw-bold mb-3">Neler sunuyoruz?</h2>
+            <div class="offer-grid">
+                <div class="offer-card">
+                    <div class="offer-card__icon"><i class="bi bi-people-fill"></i></div>
+                    <div>
+                        <div class="offer-card__title">Müşteri etkileşimi</div>
+                        <p class="offer-card__text">Favori, puan ve yorumlarla ilanlarınıza sosyal kanıt kazandırın.</p>
                     </div>
                 </div>
-                <div class="col-md-6 mb-4">
-                    <div class="p-4 border rounded-3 shadow-sm h-100 bg-white">
-                        <h4 class="fw-bold text-dark mb-3">🌍 Vizyonumuz</h4>
-                        <p>
-                            Türkiye'den dünyaya açılan, küresel ölçekte tercih edilen bir dijital bayi portalı olmaktır.
-                        </p>
+                <div class="offer-card">
+                    <div class="offer-card__icon"><i class="bi bi-graph-up-arrow"></i></div>
+                    <div>
+                        <div class="offer-card__title">Operasyonel verimlilik</div>
+                        <p class="offer-card__text">Kampanya, stok ve satış süreçlerini dijital panel üzerinden yönetin.</p>
+                    </div>
+                </div>
+                <div class="offer-card">
+                    <div class="offer-card__icon"><i class="bi bi-phone"></i></div>
+                    <div>
+                        <div class="offer-card__title">Mobil uyum</div>
+                        <p class="offer-card__text">Saha ekibi ve müşteriler için her cihazda tutarlı arayüz.</p>
+                    </div>
+                </div>
+                <div class="offer-card">
+                    <div class="offer-card__icon"><i class="bi bi-robot"></i></div>
+                    <div>
+                        <div class="offer-card__title">7/24 AI asistan</div>
+                        <p class="offer-card__text">İlan arama, fiyat yorumu ve satın alma rehberliği tek sohbetten.</p>
                     </div>
                 </div>
             </div>
+        </div>
+    </section>
 
-            <h4 class="fw-bold text-dark mt-5 mb-3">🔑 Değerlerimiz</h4>
-            <div class="row">
-                <div class="col-md-6 mb-3">
-                    <ul class="list-group list-group-flush shadow-sm rounded-3">
-                        <li class="list-group-item bg-light"><strong>Güvenilirlik:</strong> İlişkilerimiz güven temelinde kurulur.</li>
-                        <li class="list-group-item bg-light"><strong>Şeffaflık:</strong> Süreçlerimiz izlenebilir ve açıktır.</li>
-                    </ul>
+    <section class="row g-3">
+        <div class="col-md-6">
+            <div class="section-card h-100">
+                <div class="section-card__body">
+                    <h3 class="h6 fw-bold mb-2 text-main"><i class="bi bi-bullseye text-primary"></i> Misyonumuz</h3>
+                    <p class="text-subtle small mb-0">Bayilerin dijital dönüşümünü hızlandırarak satış gücünü artırmak ve müşteri memnuniyetini sürdürülebilir kılmak.</p>
                 </div>
-                <div class="col-md-6 mb-3">
-                    <ul class="list-group list-group-flush shadow-sm rounded-3">
-                        <li class="list-group-item bg-light"><strong>Yenilikçilik:</strong> Altyapımız sürekli güncellenir ve gelişir.</li>
-                        <li class="list-group-item bg-light"><strong>Müşteri Odaklılık:</strong> Kullanıcı deneyimi önceliğimizdir.</li>
-                    </ul>
-                </div>
-            </div>
-
-            <div class="text-center mt-5">
-                <h5 class="fw-bold text-primary">CARSALES ile dijital satışta yeni bir dönem başlatın.</h5>
-                <p class="text-muted">İster küçük, ister büyük ölçekli olun — teknolojik dönüşümünüzde yanınızdayız.</p>
             </div>
         </div>
-    </div>
+        <div class="col-md-6">
+            <div class="section-card h-100">
+                <div class="section-card__body">
+                    <h3 class="h6 fw-bold mb-2 text-main"><i class="bi bi-globe2 text-primary"></i> Vizyonumuz</h3>
+                    <p class="text-subtle small mb-0">Güvenilir, teknoloji odaklı ve ölçeklenebilir bir otomotiv satış platformu olmak.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="section-card">
+        <div class="section-card__body text-center py-4">
+            <h2 class="h6 fw-bold mb-2 text-primary">Neden CarSales?</h2>
+            <p class="text-subtle small mb-0 mx-auto" style="max-width: 36rem;">Şeffaflık, operasyonel verimlilik ve yapay zekâ destekli karar araçları — gerçek bir SaaS deneyimi için tasarlandı.</p>
+        </div>
+    </section>
 </div>

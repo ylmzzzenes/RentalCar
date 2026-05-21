@@ -4,7 +4,7 @@
 <h2>Create Role</h2>
 <hr>
 <form  asp-action="Create" method="post">
-	<div asp-validation-summary="All" class="test-danger"></div>
+	<div asp-validation-summary="All" class="alert alert-danger py-2 mb-3" role="alert"></div>
 	<div class="mb-3">
 		<label asp-for="Name"></label>
 		<input asp-for="Name" class="form-control">

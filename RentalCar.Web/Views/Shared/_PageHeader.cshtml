@@ -1,0 +1,17 @@
+@{
+    var title = ViewData["PageTitle"] as string ?? ViewData["Title"]?.ToString() ?? "";
+    var subtitle = ViewData["PageSubtitle"] as string;
+    var meta = ViewData["PageMeta"] as string;
+}
+
+<div class="page-header">
+    <h1 class="page-header__title">@title</h1>
+    @if (!string.IsNullOrWhiteSpace(subtitle))
+    {
+        <p class="page-header__subtitle">@subtitle</p>
+    }
+    @if (!string.IsNullOrWhiteSpace(meta))
+    {
+        <span class="page-header__meta"><i class="bi bi-info-circle"></i> @meta</span>
+    }
+</div>
