@@ -4,6 +4,9 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using RentalCar.AI.Configuration;
+using RentalCar.Application.Abstractions.AI;
 using RentalCar.Application.Abstractions.Services.Cars;
 using RentalCar.Domain.Entities;
 using RentalCar.Infrastructure.Persistence.Context;
@@ -18,17 +21,29 @@ namespace RentalCar.Controllers
         private readonly UserManager<AppUser> _userManager;
         private readonly RoleManager<AppRole> _roleManager;
         private readonly ICarCatalogImageSyncService _carCatalogImageSyncService;
+        private readonly ILlmModelBenchmarkService _llmBenchmark;
+        private readonly IOpenRouterModelsClient _openRouterModels;
+        private readonly OpenAiOptions _groqOptions;
+        private readonly OpenRouterOptions _openRouterOptions;
 
         public AdminController(
             RentalCarContext context,
             UserManager<AppUser> userManager,
             RoleManager<AppRole> roleManager,
-            ICarCatalogImageSyncService carCatalogImageSyncService)
+            ICarCatalogImageSyncService carCatalogImageSyncService,
+            ILlmModelBenchmarkService llmBenchmark,
+            IOpenRouterModelsClient openRouterModels,
+            IOptions<OpenAiOptions> groqOptions,
+            IOptions<OpenRouterOptions> openRouterOptions)
         {
             _context = context;
             _userManager = userManager;
             _roleManager = roleManager;
             _carCatalogImageSyncService = carCatalogImageSyncService;
+            _llmBenchmark = llmBenchmark;
+            _openRouterModels = openRouterModels;
+            _groqOptions = groqOptions.Value;
+            _openRouterOptions = openRouterOptions.Value;
         }
 
         public async Task<IActionResult> Dashboard()
@@ -296,6 +311,63 @@ namespace RentalCar.Controllers
             await _context.SaveChangesAsync();
 
             return RedirectToAction(nameof(Favorites));
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> LlmBenchmark(CancellationToken cancellationToken)
+        {
+            var freeModels = await _llmBenchmark.ListOpenRouterFreeModelsAsync(cancellationToken);
+            var vm = new LlmBenchmarkPageViewModel
+            {
+                OpenRouterConfigured = _openRouterModels.IsConfigured,
+                GroqConfigured = !string.IsNullOrWhiteSpace(_groqOptions.ApiKey),
+                GroqModel = _groqOptions.Model,
+                FreeModels = freeModels,
+                MaxModelsPerRun = _openRouterOptions.MaxFreeModelsPerRun
+            };
+            return View(vm);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> RunLlmBenchmark(int? maxModels, string? selectedModels, CancellationToken cancellationToken)
+        {
+            if (!_openRouterModels.IsConfigured)
+            {
+                TempData["AdminError"] = "OpenRouter API anahtarı tanımlı değil. appsettings veya OPENROUTER_API_KEY ortam değişkenine ekleyin.";
+                return RedirectToAction(nameof(LlmBenchmark));
+            }
+
+            IReadOnlyList<string>? only = null;
+            if (!string.IsNullOrWhiteSpace(selectedModels))
+            {
+                only = selectedModels
+                    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                    .Where(x => x.Length > 0)
+                    .ToList();
+            }
+
+            try
+            {
+                var report = await _llmBenchmark.RunComparisonAsync(maxModels, only, cancellationToken);
+                var freeModels = await _llmBenchmark.ListOpenRouterFreeModelsAsync(cancellationToken);
+                var vm = new LlmBenchmarkPageViewModel
+                {
+                    OpenRouterConfigured = true,
+                    GroqConfigured = !string.IsNullOrWhiteSpace(_groqOptions.ApiKey),
+                    GroqModel = _groqOptions.Model,
+                    FreeModels = freeModels,
+                    LastReport = report,
+                    MaxModelsPerRun = _openRouterOptions.MaxFreeModelsPerRun
+                };
+                TempData["AdminSuccess"] = $"Karşılaştırma tamamlandı: {report.Rows.Count} model, {report.FreeModelsTested} ücretsiz OpenRouter modeli test edildi.";
+                return View("LlmBenchmark", vm);
+            }
+            catch (Exception ex)
+            {
+                TempData["AdminError"] = $"Benchmark hatası: {ex.Message}";
+                return RedirectToAction(nameof(LlmBenchmark));
+            }
         }
     }
 }
