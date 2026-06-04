@@ -6,6 +6,7 @@ using Microsoft.Extensions.Configuration;
 using RentalCar.Domain.Entities;
 using RentalCar.Domain.Enums;
 using RentalCar.Infrastructure.Identity;
+using RentalCar.ImportTool.Benchmark;
 using RentalCar.Infrastructure.Persistence.Context;
 
 namespace RentalCar.ImportTool;
@@ -21,9 +22,30 @@ internal static class Program
             return await KeepLatestListingOnlyAsync(args);
         }
 
-        var excelPath = args.Length > 0
-            ? args[0]
-            : @"c:\Users\enesy\Downloads\son_120_arac_final (2).xlsx";
+        if (args.Length > 0 && args[0].Equals("--llm-benchmark", StringComparison.OrdinalIgnoreCase))
+        {
+            return await LlmBenchmarkCli.RunAsync(args);
+        }
+
+        if (args.Length > 0 && args[0].Equals("--seed-dummy", StringComparison.OrdinalIgnoreCase))
+        {
+            return await BenchmarkCli.SeedDummyAsync(args);
+        }
+
+        if (args.Length > 0 && (args[0].Equals("--benchmark", StringComparison.OrdinalIgnoreCase)
+            || args[0].Equals("--benchmark-all", StringComparison.OrdinalIgnoreCase)
+            || args[0].Equals("--benchmark-db", StringComparison.OrdinalIgnoreCase)))
+        {
+            return await BenchmarkCli.RunBenchmarksAsync(args);
+        }
+
+        if (args.Length == 0 || args[0].StartsWith('-'))
+        {
+            Console.Error.WriteLine("Kullanım: dotnet run --project RentalCar.ImportTool -- <excel-yolu> [appsettings.json]");
+            return 1;
+        }
+
+        var excelPath = args[0];
 
         var solutionRelativeSettings = Path.GetFullPath(
             Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "RentalCar.Web", "appsettings.json"));
