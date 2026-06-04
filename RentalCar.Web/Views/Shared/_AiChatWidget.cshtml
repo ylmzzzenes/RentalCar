@@ -1,22 +1,27 @@
-<div id="ai-chat-widget" class="ai-chat-widget">
+@{
+    var aiCarId = ViewData["AiSelectedCarId"]?.ToString();
+}
+<div id="ai-chat-widget" class="ai-chat-widget" @(string.IsNullOrEmpty(aiCarId) ? null : Html.Raw($"data-selected-car-id=\"{aiCarId}\""))>
     <button id="ai-chat-toggle" type="button" class="ai-chat-toggle" aria-label="AI Asistan">
         <i class="bi bi-stars"></i>
         <span class="ai-chat-label">AI Asistan</span>
     </button>
-    <div id="ai-chat-panel" class="ai-chat-panel d-none">
+    <div id="ai-chat-panel" class="ai-chat-panel d-none" aria-hidden="true">
         <div class="ai-chat-header">
             <div>
                 <strong>CarSales AI</strong>
                 <div class="small opacity-75">Satış ve ilan asistanı</div>
             </div>
-            <button id="ai-chat-close" type="button" class="app-btn app-btn--outline app-btn--sm">Kapat</button>
+            <button id="ai-chat-close" type="button" class="app-btn app-btn--outline app-btn--sm" aria-label="Asistanı kapat">Kapat</button>
         </div>
-        <div id="ai-chat-messages" class="ai-chat-messages">
-            <div class="ai-bubble ai-bubble-assistant">
-                Merhaba! Satılık ilan arayabilir, fiyat analizi ve satın alma önerisi isteyebilirsin.
+        <div id="ai-chat-body" class="ai-chat-body">
+            <div id="ai-chat-messages" class="ai-chat-messages">
+                <div class="ai-bubble ai-bubble-assistant">
+                    Merhaba! Satılık ilan arayabilir, fiyat analizi ve satın alma önerisi isteyebilirsin.
+                </div>
             </div>
+            <div id="ai-chat-cars" class="ai-chat-cards"></div>
         </div>
-        <div id="ai-chat-cars" class="ai-chat-cards"></div>
         <div class="ai-chat-input-wrap">
             <form id="ai-chat-form">
                 @Html.AntiForgeryToken()
