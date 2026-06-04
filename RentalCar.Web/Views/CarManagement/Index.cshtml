@@ -8,7 +8,7 @@
 
 @{
     ViewData["PageTitle"] = "Yeni Araç İlanı";
-    ViewData["PageSubtitle"] = "Satılık ilan oluşturun; AI fiyat ve açıklama önerileri otomatik üretilir.";
+    ViewData["PageSubtitle"] = "Satılık ilan oluşturun; ilan açıklaması zorunludur. AI fiyat tahmini ve açıklama önerileri isteğe bağlıdır.";
 }
 <partial name="_PageHeader" />
 
@@ -43,6 +43,11 @@
         </div>
 
         <div class="col-md-4">
+            <label asp-for="TrimPackage" class="form-label fw-semibold">Paket / versiyon</label>
+            <input asp-for="TrimPackage" class="form-control form-control-sm shadow-sm" placeholder="Örn. M Sport, Joy, Icon" />
+        </div>
+
+        <div class="col-md-4">
             <label asp-for="ModelYear" class="form-label fw-semibold">Yıl</label>
             <input asp-for="ModelYear" type="number" min="1950" max="2100" class="form-control form-control-sm shadow-sm" placeholder="2018" />
         </div>
@@ -58,8 +63,18 @@
         </div>
 
         <div class="col-md-4">
+            <label asp-for="City" class="form-label fw-semibold">Şehir</label>
+            <input asp-for="City" class="form-control form-control-sm shadow-sm" placeholder="Örn. İstanbul" />
+        </div>
+
+        <div class="col-md-4">
             <label asp-for="Transmission" class="form-label fw-semibold">Vites tipi</label>
             <select asp-for="Transmission" class="form-select form-select-sm shadow-sm" asp-items="FlagsEnumSelectList.For<Gear>()"></select>
+        </div>
+
+        <div class="col-md-4">
+            <label asp-for="TransmissionCode" class="form-label fw-semibold">Şanzıman kodu</label>
+            <input asp-for="TransmissionCode" class="form-control form-control-sm shadow-sm" placeholder="Örn. AT, MT, EDC" />
         </div>
 
         <div class="col-md-4">
@@ -78,6 +93,16 @@
         </div>
 
         <div class="col-md-4">
+            <label asp-for="TorqueNm" class="form-label fw-semibold">Tork (Nm)</label>
+            <input asp-for="TorqueNm" type="number" min="0" class="form-control form-control-sm shadow-sm" placeholder="300" />
+        </div>
+
+        <div class="col-md-4">
+            <label asp-for="EngineCode" class="form-label fw-semibold">Motor kodu</label>
+            <input asp-for="EngineCode" class="form-control form-control-sm shadow-sm" placeholder="Örn. B48, 1.5 TSI" />
+        </div>
+
+        <div class="col-md-4">
             <label asp-for="Drivetrain" class="form-label fw-semibold">Çekiş</label>
             <select asp-for="Drivetrain" class="form-select form-select-sm shadow-sm" asp-items="FlagsEnumSelectList.For<VehicleDriveType>()"></select>
         </div>
@@ -88,8 +113,23 @@
         </div>
 
         <div class="col-md-4">
+            <label asp-for="FuelConsumptionLPer100Km" class="form-label fw-semibold">Yakıt tüketimi (L/100 km)</label>
+            <input asp-for="FuelConsumptionLPer100Km" type="number" step="0.1" min="0" class="form-control form-control-sm shadow-sm" placeholder="6.2" />
+        </div>
+
+        <div class="col-md-4">
             <label asp-for="ListingBodyType" class="form-label fw-semibold">Kasa tipi</label>
             <select asp-for="ListingBodyType" class="form-select form-select-sm shadow-sm" asp-items="FlagsEnumSelectList.For<BodyType>()"></select>
+        </div>
+
+        <div class="col-md-4">
+            <label asp-for="BodyStyleLabel" class="form-label fw-semibold">Kasa etiketi</label>
+            <input asp-for="BodyStyleLabel" class="form-control form-control-sm shadow-sm" placeholder="Örn. Sedan, SUV, Hatchback" />
+        </div>
+
+        <div class="col-md-4">
+            <label asp-for="TrimLevelLabel" class="form-label fw-semibold">Donanım seviyesi</label>
+            <input asp-for="TrimLevelLabel" class="form-control form-control-sm shadow-sm" placeholder="Örn. Premium, Business, Style" />
         </div>
 
         <div class="col-md-4">
@@ -98,13 +138,51 @@
         </div>
 
         <div class="col-md-4">
+            <label asp-for="Plate" class="form-label fw-semibold">Plaka</label>
+            <input asp-for="Plate" class="form-control form-control-sm shadow-sm" placeholder="Örn. 34 ABC 123" />
+        </div>
+
+        <div class="col-md-4">
+            <label asp-for="Vin" class="form-label fw-semibold">Şasi / VIN</label>
+            <input asp-for="Vin" class="form-control form-control-sm shadow-sm" placeholder="İsteğe bağlı" />
+        </div>
+
+        <div class="col-md-4">
             <label asp-for="VehicleCondition" class="form-label fw-semibold">Araç durumu</label>
             <select asp-for="VehicleCondition" class="form-select form-select-sm shadow-sm" asp-items="Html.GetEnumSelectList<VehicleCondition>()"></select>
         </div>
 
         <div class="col-md-4">
+            <label asp-for="HasAccidentRecord" class="form-label fw-semibold">Hasar kaydı</label>
+            <select asp-for="HasAccidentRecord" class="form-select form-select-sm shadow-sm">
+                <option value="">Belirtilmedi</option>
+                <option value="0">Yok</option>
+                <option value="1">Var</option>
+            </select>
+        </div>
+
+        <div class="col-md-4">
             <label asp-for="BodyWorkNotes" class="form-label fw-semibold">Boya — değişen durumu</label>
             <input asp-for="BodyWorkNotes" class="form-control form-control-sm shadow-sm" placeholder="Örn. Sol arka çamurluk boyalı" />
+        </div>
+
+        <div class="col-md-4">
+            <label asp-for="HasServiceHistory" class="form-label fw-semibold">Servis geçmişi</label>
+            <select asp-for="HasServiceHistory" class="form-select form-select-sm shadow-sm">
+                <option value="">Belirtilmedi</option>
+                <option value="1">Var</option>
+                <option value="0">Yok</option>
+            </select>
+        </div>
+
+        <div class="col-md-4">
+            <label asp-for="PreviousOwnerCount" class="form-label fw-semibold">Önceki sahip sayısı</label>
+            <input asp-for="PreviousOwnerCount" type="number" min="0" class="form-control form-control-sm shadow-sm" placeholder="1" />
+        </div>
+
+        <div class="col-md-4">
+            <label asp-for="TaxAmount" class="form-label fw-semibold">MTV / vergi (TL)</label>
+            <input asp-for="TaxAmount" type="number" min="0" class="form-control form-control-sm shadow-sm" placeholder="İsteğe bağlı" />
         </div>
 
         <div class="col-md-4 d-flex align-items-end">
@@ -117,6 +195,23 @@
         <div class="col-md-4">
             <label asp-for="SellerType" class="form-label fw-semibold">Kimden</label>
             <select asp-for="SellerType" class="form-select form-select-sm shadow-sm" asp-items="Html.GetEnumSelectList<ListingSellerType>()"></select>
+        </div>
+
+        <div class="col-md-12">
+            <label asp-for="ListingDescription" class="form-label fw-semibold">İlan açıklaması <span class="text-danger">*</span></label>
+            <textarea asp-for="ListingDescription" id="listingDescription" class="form-control form-control-sm shadow-sm" rows="6" maxlength="8000" required placeholder="Aracın durumu, donanımı, bakım geçmişi, boya/değişen ve satış koşullarını yazın (en az 30 karakter)."></textarea>
+            <span asp-validation-for="ListingDescription" class="text-danger small"></span>
+            <div class="form-text">Bu metin ilan detay sayfasında gösterilir. İsterseniz aşağıdaki AI düğmeleriyle iyileştirebilirsiniz.</div>
+            <div class="d-flex flex-wrap gap-2 mt-2">
+                <button type="button" class="app-btn app-btn--outline app-btn--sm" data-desc-improve data-tone="Short">Kısa Yaz</button>
+                <button type="button" class="app-btn app-btn--outline app-btn--sm" data-desc-improve data-tone="Professional">Profesyonel Yaz</button>
+                <button type="button" class="app-btn app-btn--outline app-btn--sm" data-desc-improve data-tone="DealerStyle">Bayi Diliyle Yaz</button>
+            </div>
+            <div id="descriptionAiPreview" class="car-detail-ai-panel p-3 rounded-4 mt-3 d-none">
+                <div class="small text-warning mb-2">AI öneri önizlemesi</div>
+                <div id="descriptionAiImproved" class="small text-light mb-2"></div>
+                <button type="button" class="app-btn app-btn--primary app-btn--sm" id="descriptionAiApply">Öneriyi Kullan</button>
+            </div>
         </div>
 
         <div class="col-md-12">
@@ -141,6 +236,9 @@
     </div>
 </div>
 
+@section Scripts {
+    <script src="~/js/listing-description-assistant.js" asp-append-version="true"></script>
+}
 <script>
     document.getElementById("createCarForm")?.addEventListener("submit", function () {
         const spinner = document.getElementById("createSpinner");

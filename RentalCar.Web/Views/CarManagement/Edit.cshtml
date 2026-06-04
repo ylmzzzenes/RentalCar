@@ -40,6 +40,10 @@
                 <input asp-for="ListedPrice" class="form-control" />
             </div>
             <div class="col-md-6">
+                <label asp-for="City" class="form-label">Şehir</label>
+                <input asp-for="City" class="form-control" />
+            </div>
+            <div class="col-md-6">
                 <label asp-for="Transmission" class="form-label">Vites tipi</label>
                 <select asp-for="Transmission" class="form-select" asp-items="FlagsEnumSelectList.For<Gear>()"></select>
             </div>
@@ -76,8 +80,36 @@
                 <select asp-for="VehicleCondition" class="form-select" asp-items="Html.GetEnumSelectList<VehicleCondition>()"></select>
             </div>
             <div class="col-md-6">
+                <label asp-for="HasAccidentRecord" class="form-label">Hasar kaydı</label>
+                <select asp-for="HasAccidentRecord" class="form-select">
+                    <option value="">Belirtilmedi</option>
+                    <option value="0">Yok</option>
+                    <option value="1">Var</option>
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="TaxAmount" class="form-label">Tramer tutarı (TL)</label>
+                <input asp-for="TaxAmount" type="number" min="0" class="form-control" />
+            </div>
+            <div class="col-md-6">
                 <label asp-for="BodyWorkNotes" class="form-label">Boya — değişen</label>
                 <input asp-for="BodyWorkNotes" class="form-control" />
+            </div>
+            <div class="col-md-6">
+                <label asp-for="HasServiceHistory" class="form-label">Servis geçmişi</label>
+                <select asp-for="HasServiceHistory" class="form-select">
+                    <option value="">Belirtilmedi</option>
+                    <option value="1">Var</option>
+                    <option value="0">Yok</option>
+                </select>
+            </div>
+            <div class="col-md-12">
+                <label asp-for="FullDescription" class="form-label">İlan açıklaması</label>
+                <textarea asp-for="FullDescription" rows="5" class="form-control"></textarea>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="TrimPackage" class="form-label">Paket</label>
+                <input asp-for="TrimPackage" class="form-control" />
             </div>
             <div class="col-md-6 d-flex align-items-end">
                 <div class="form-check">

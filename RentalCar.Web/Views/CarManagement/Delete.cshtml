@@ -3,12 +3,12 @@
 @model RentalCar.Domain.Entities.Car
 
 @{
-    ViewData["Title"] = "Ilan Sil";
+    ViewData["Title"] = "İlan Sil";
 }
 
 <div class="auth-card" style="max-width:700px;">
-    <h3 class="auth-title">Bu ilani silmek istediginizden emin misiniz?</h3>
-    <div class="small text-secondary mb-3">Bu islem geri alinamaz.</div>
+    <h3 class="auth-title">Bu ilanı silmek istediğinizden emin misiniz?</h3>
+    <div class="small text-secondary mb-3">Bu işlem geri alınamaz.</div>
 
     <dl class="row mb-4">
         <dt class="col-sm-3">Marka</dt>
@@ -22,6 +22,6 @@
     <form asp-controller="CarManagement" asp-action="DeleteConfirm" method="post" class="d-flex gap-2">
         <input type="hidden" asp-for="Id" />
         <button type="submit" class="btn btn-danger">Sil</button>
-        <a asp-controller="CarBrowse" asp-action="List" class="btn btn-outline-light">Iptal</a>
+        <a asp-controller="CarBrowse" asp-action="List" class="btn btn-outline-light">İptal</a>
     </form>
 </div>
