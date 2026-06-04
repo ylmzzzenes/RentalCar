@@ -362,3 +362,18 @@ MigrationBackup/
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
 /RentalCar.Web/wwwroot/Images/Upload
+/RentalCar.Web/wwwroot/Images/Profile/
+
+# Gizli yapılandırma
+appsettings.Development.json
+appsettings.*.local.json
+**/secrets.json
+
+# Çalışma zamanı / benchmark çıktıları
+**/logs/
+**/benchmark-output/
+llm-benchmark-results.json
+RentalCar.ImportTool/Benchmark/ml-metrics.json
+
+# Tez ekran görüntüleri (isteğe bağlı, büyük dosyalar)
+benchmarks/thesis-screenshots/
