@@ -1,0 +1,165 @@
+@using RentalCar.Domain.Enums
+@model RentalCar.Web.ViewModels.CompleteListingViewModel
+@{
+    ViewData["Title"] = "Eksik bilgileri tamamla";
+    var plan = Model.Plan;
+    bool Has(string key) => plan.Fields.Any(f => f.Key == key);
+}
+
+<div class="page-shell py-4" style="max-width: 840px;">
+    <h1 class="h4 fw-bold text-white mb-1">Eksik bilgileri tamamla</h1>
+    <p class="text-secondary small mb-3">
+        @plan.Title · Mevcut skor: <strong>@plan.CompletenessScore/100</strong> (@plan.CompletenessLabel)
+    </p>
+
+    @if (plan.DescriptionAppendSuggestions.Count > 0)
+    {
+        <div class="car-detail-ai-panel p-3 rounded-4 mb-4 small text-secondary">
+            <strong class="text-white">Önerilen açıklama notları:</strong>
+            <ul class="mb-0 mt-2 ps-3">
+                @foreach (var s in plan.DescriptionAppendSuggestions) { <li>@s</li> }
+            </ul>
+        </div>
+    }
+
+    <form asp-action="Complete" method="post" enctype="multipart/form-data" class="car-detail-ai-panel p-4 rounded-4">
+        <input type="hidden" asp-for="Car.Id" />
+
+        @if (Has("city"))
+        {
+            <div class="mb-3">
+                <label class="form-label fw-semibold text-white">Şehir</label>
+                <input asp-for="City" class="form-control form-control-sm" placeholder="Örn. İstanbul" />
+            </div>
+        }
+
+        @if (Has("hasAccidentRecord"))
+        {
+            <div class="mb-3">
+                <label class="form-label fw-semibold text-white">Hasar / tramer kaydı</label>
+                <select asp-for="HasAccidentRecord" class="form-select form-select-sm">
+                    <option value="">Belirtilmedi</option>
+                    <option value="0">Yok</option>
+                    <option value="1">Var</option>
+                </select>
+            </div>
+        }
+
+        @if (Has("taxAmount"))
+        {
+            <div class="mb-3">
+                <label class="form-label fw-semibold text-white">Tramer tutarı (TL)</label>
+                <input asp-for="TaxAmount" type="number" min="0" class="form-control form-control-sm" />
+            </div>
+        }
+
+        @if (Has("bodyWorkNotes"))
+        {
+            <div class="mb-3">
+                <label class="form-label fw-semibold text-white">Değişen / boyalı parça</label>
+                <input asp-for="BodyWorkNotes" class="form-control form-control-sm" placeholder="Değişensiz / boyalı bölgeler" />
+            </div>
+        }
+
+        @if (Has("hasServiceHistory"))
+        {
+            <div class="mb-3">
+                <label class="form-label fw-semibold text-white">Servis / bakım geçmişi</label>
+                <select asp-for="HasServiceHistory" class="form-select form-select-sm">
+                    <option value="">Belirtilmedi</option>
+                    <option value="1">Var</option>
+                    <option value="0">Yok</option>
+                </select>
+            </div>
+        }
+
+        @if (Has("fullDescription"))
+        {
+            <div class="mb-3">
+                <label class="form-label fw-semibold text-white">İlan açıklaması</label>
+                <textarea asp-for="FullDescription" rows="6" class="form-control form-control-sm"></textarea>
+            </div>
+        }
+
+        @if (Has("trimPackage"))
+        {
+            <div class="mb-3">
+                <label class="form-label fw-semibold text-white">Donanım / paket</label>
+                <input asp-for="TrimPackage" class="form-control form-control-sm" />
+            </div>
+        }
+
+        @if (Has("color"))
+        {
+            <div class="mb-3">
+                <label class="form-label fw-semibold text-white">Renk</label>
+                <input asp-for="Color" class="form-control form-control-sm" />
+            </div>
+        }
+
+        @if (Has("sellerType"))
+        {
+            <div class="mb-3">
+                <label class="form-label fw-semibold text-white">Kimden</label>
+                <select asp-for="SellerType" class="form-select form-select-sm" asp-items="Html.GetEnumSelectList<ListingSellerType>()"></select>
+            </div>
+        }
+
+        @if (Has("tradeInAccepted"))
+        {
+            <div class="mb-3 form-check">
+                <input asp-for="TradeInAccepted" class="form-check-input" />
+                <label asp-for="TradeInAccepted" class="form-check-label text-white">Takasa uygun</label>
+            </div>
+        }
+
+        @if (Has("appendExpertiseNote") || Has("appendInspectionNote") || Has("appendTireNote") || Has("appendWarrantyNote"))
+        {
+            <div class="mb-3">
+                <div class="fw-semibold text-white small mb-2">Açıklamaya otomatik not ekle</div>
+                @if (Has("appendExpertiseNote"))
+                {
+                    <div class="form-check">
+                        <input asp-for="AppendExpertiseNote" class="form-check-input" />
+                        <label asp-for="AppendExpertiseNote" class="form-check-label text-secondary small">Ekspertiz notu</label>
+                    </div>
+                }
+                @if (Has("appendInspectionNote"))
+                {
+                    <div class="form-check">
+                        <input asp-for="AppendInspectionNote" class="form-check-input" />
+                        <label asp-for="AppendInspectionNote" class="form-check-label text-secondary small">Muayene notu</label>
+                    </div>
+                }
+                @if (Has("appendTireNote"))
+                {
+                    <div class="form-check">
+                        <input asp-for="AppendTireNote" class="form-check-input" />
+                        <label asp-for="AppendTireNote" class="form-check-label text-secondary small">Lastik notu</label>
+                    </div>
+                }
+                @if (Has("appendWarrantyNote"))
+                {
+                    <div class="form-check">
+                        <input asp-for="AppendWarrantyNote" class="form-check-input" />
+                        <label asp-for="AppendWarrantyNote" class="form-check-label text-secondary small">Garanti notu</label>
+                    </div>
+                }
+            </div>
+        }
+
+        @if (Has("photos"))
+        {
+            <div class="mb-3">
+                <label class="form-label fw-semibold text-white">Ek fotoğraf</label>
+                <input type="file" name="photoUploads" multiple accept="image/*" class="form-control form-control-sm" />
+                <div class="form-text">Mevcut: @(Model.Car.ImageUrls?.Count ?? 0) fotoğraf</div>
+            </div>
+        }
+
+        <div class="d-flex gap-2 mt-4">
+            <button type="submit" class="app-btn app-btn--primary">Kaydet ve tamamla</button>
+            <a asp-controller="CarBrowse" asp-action="Details" asp-route-id="@Model.Car.Id" class="app-btn app-btn--outline">İptal</a>
+        </div>
+    </form>
+</div>

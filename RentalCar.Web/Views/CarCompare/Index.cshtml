@@ -1,0 +1,134 @@
+@{
+    ViewData["Title"] = "Araç Karşılaştırma";
+}
+
+<div class="page-shell py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <div>
+            <h1 class="h3 fw-bold text-white mb-1">Araç Karşılaştırma</h1>
+            <p class="text-secondary small mb-0">En fazla 4 aracı yan yana kıyaslayın.</p>
+        </div>
+        <a asp-controller="CarBrowse" asp-action="List" class="app-btn app-btn--outline app-btn--sm">Araçları keşfet</a>
+    </div>
+
+    <div id="compareEmpty" class="car-detail-ai-panel p-4 rounded-4 d-none">
+        <p class="text-white mb-3">Karşılaştırmak için henüz araç eklemediniz.</p>
+        <a asp-controller="CarBrowse" asp-action="List" class="app-btn app-btn--primary">Araçları Keşfet</a>
+    </div>
+
+    <div id="compareNeedMore" class="car-detail-ai-panel p-4 rounded-4 d-none">
+        <p class="text-white mb-0">Karşılaştırma yapabilmek için en az 2 araç ekleyin.</p>
+    </div>
+
+    <div id="compareLoading" class="text-secondary small d-none">Karşılaştırma yükleniyor…</div>
+
+    <div id="compareContent" class="d-none">
+        <div id="compareAiNarrative" class="car-detail-ai-panel p-3 rounded-4 mb-4 d-none">
+            <div class="small text-uppercase text-warning mb-2">AI Karşılaştırma Yorumu</div>
+            <div id="compareAiText" class="small text-light"></div>
+        </div>
+        <div class="table-responsive compare-table-wrap">
+            <table class="table compare-table align-middle mb-0" id="compareTable">
+                <thead><tr id="compareHeadRow"></tr></thead>
+                <tbody id="compareBody"></tbody>
+            </table>
+        </div>
+        <p id="compareRecommendation" class="small text-secondary mt-3 mb-0"></p>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            const ids = window.CarCompareCart?.getIds?.() || [];
+            const empty = document.getElementById("compareEmpty");
+            const needMore = document.getElementById("compareNeedMore");
+            const loading = document.getElementById("compareLoading");
+            const content = document.getElementById("compareContent");
+
+            if (ids.length === 0) {
+                empty?.classList.remove("d-none");
+                return;
+            }
+            if (ids.length < 2) {
+                needMore?.classList.remove("d-none");
+                return;
+            }
+
+            loading?.classList.remove("d-none");
+            fetch("/CarCompare/Data?ids=" + ids.join(","))
+                .then(r => r.json())
+                .then(payload => {
+                    loading?.classList.add("d-none");
+                    if (!payload.success) {
+                        needMore?.classList.remove("d-none");
+                        return;
+                    }
+                    renderCompare(payload.data, payload.llmNarrative);
+                    content?.classList.remove("d-none");
+                })
+                .catch(() => {
+                    loading?.classList.add("d-none");
+                    needMore?.classList.remove("d-none");
+                });
+
+            function badge(label) {
+                return '<span class="badge bg-warning text-dark compare-best-badge">' + label + '</span>';
+            }
+
+            function renderCompare(data, llm) {
+                const cars = data.cars || [];
+                if (llm) {
+                    document.getElementById("compareAiNarrative")?.classList.remove("d-none");
+                    document.getElementById("compareAiText").innerHTML = llm.replace(/\n/g, "<br/>");
+                }
+                document.getElementById("compareRecommendation").textContent =
+                    (data.summary || "") + " " + (data.recommendation || "");
+
+                const head = document.getElementById("compareHeadRow");
+                head.innerHTML = "<th class=\"compare-row-label\">Özellik</th>";
+                cars.forEach(c => {
+                    const img = c.imageUrl ? (c.imageUrl.startsWith("http") ? c.imageUrl : "/Images/Upload/" + c.imageUrl) : "";
+                    head.innerHTML += `<th>
+                        <img src="${img}" class="compare-thumb mb-2" alt="" onerror="this.style.display='none'"/>
+                        <div class="fw-semibold text-white small">${escape(c.title)}</div>
+                        <a href="/CarBrowse/Details/${c.id}" class="app-btn app-btn--outline app-btn--sm mt-2">Detay</a>
+                        <button type="button" class="app-btn app-btn--outline app-btn--sm mt-1" data-compare-toggle data-car-id="${c.id}">Sepetten çıkar</button>
+                    </th>`;
+                });
+
+                const rows = [
+                    ["Fiyat", c => fmt(c.listedPrice) + " TL", data.lowestPriceCarId, "En düşük fiyat"],
+                    ["Kilometre", c => (c.odometerKm || "—") + " km", data.lowestMileageCarId, "En düşük km"],
+                    ["Yıl", c => c.modelYear || "—", data.newestCarId, "En yeni"],
+                    ["Güven skoru", c => c.reliabilityScore ?? "—", data.highestReliabilityCarId, "En yüksek güven"],
+                    ["İlan bilgi skoru", c => c.completenessScore ?? "—", null, null],
+                    ["ML tahmini", c => c.predictedPrice ? fmt(c.predictedPrice) + " TL" : "—", null, null],
+                    ["Fiyat etiketi", c => c.priceLabel || "—", null, null],
+                    ["Yakıt / Vites", c => (c.fuelType || "—") + " · " + (c.transmission || "—"), null, null],
+                    ["Şehir", c => c.city || "—", null, null],
+                    ["Tramer", c => c.tramerInfo || "—", null, null],
+                    ["Fiyat/performans", c => (c.pricePerformanceScore != null ? Number(c.pricePerformanceScore).toFixed(0) : "—"), data.bestValueCarId, "En iyi f/p"]
+                ];
+
+                const body = document.getElementById("compareBody");
+                body.innerHTML = "";
+                rows.forEach(([label, fn, bestId, bestLabel]) => {
+                    let tr = `<tr><td class="compare-row-label">${label}</td>`;
+                    cars.forEach(c => {
+                        const isBest = bestId && c.id === bestId;
+                        tr += `<td class="${isBest ? "compare-cell-best" : ""}">${fn(c)}${isBest && bestLabel ? " " + badge(bestLabel) : ""}</td>`;
+                    });
+                    tr += "</tr>";
+                    body.innerHTML += tr;
+                });
+                window.CarCompareCart?.updateBadge?.();
+            }
+
+            function fmt(n) { return n != null ? Number(n).toLocaleString("tr-TR") : "—"; }
+            function escape(s) {
+                return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+            }
+        })();
+    </script>
+}
