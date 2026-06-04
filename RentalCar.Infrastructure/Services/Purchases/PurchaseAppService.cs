@@ -1,4 +1,5 @@
 using RentalCar.Application.Abstractions.Services.Purchases;
+using RentalCar.Application.Common.ContentSafety;
 using RentalCar.Application.Dtos.Purchases;
 using RentalCar.Domain.Entities;
 using RentalCar.Domain.Enums;
@@ -38,6 +39,9 @@ public sealed class PurchaseAppService : IPurchaseAppService
 
         if (agreedPrice <= 0)
             return new PurchaseResultDto { Success = false, ErrorMessage = "Geçerli bir fiyat giriniz." };
+
+        if (AbusiveContentFilter.ContainsAbusiveLanguage(buyerNote))
+            return new PurchaseResultDto { Success = false, ErrorMessage = AbusiveContentFilter.DefaultErrorMessage };
 
         var car = await _purchaseServices.GetCarByIdAsync(carId, cancellationToken);
         if (car == null || !car.IsApproved)

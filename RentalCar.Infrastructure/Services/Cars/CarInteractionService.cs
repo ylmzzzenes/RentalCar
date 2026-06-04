@@ -1,12 +1,14 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using RentalCar.Application.Abstractions.Services.Cars;
+using RentalCar.Application.Common.ContentSafety;
 using RentalCar.Application.Dtos.Cars;
 using RentalCar.Domain.Entities;
 using RentalCar.Domain.Enums;
 using RentalCar.Domain.Extensions;
 using RentalCar.AI.Configuration;
+using RentalCar.Infrastructure.AI;
 using RentalCar.Infrastructure.Persistence.Context;
 using System.Net.Http.Headers;
 using System.Text;
@@ -40,11 +42,15 @@ namespace RentalCar.Infrastructure.Services.Cars
             if (string.IsNullOrWhiteSpace(content))
                 throw new ArgumentException("Yorum içeriği boş olamaz", nameof(content));
 
+            var normalized = content.Trim();
+            if (AbusiveContentFilter.ContainsAbusiveLanguage(normalized))
+                throw new ArgumentException(AbusiveContentFilter.DefaultErrorMessage, nameof(content));
+
             _context.CarComments.Add(new CarComment
             {
                 CarId = carId,
                 UserId = userId,
-                Content = content.Trim(),
+                Content = normalized,
                 CreatedOn = DateTime.Now,
                 ModifiedOn = DateTime.Now
             });
@@ -142,7 +148,7 @@ namespace RentalCar.Infrastructure.Services.Cars
                         .Take(20)
                         .ToListAsync(cancellationToken);
 
-                    recommendedCars = await RankWithLlmByFavoritesAsync(favoriteCars, candidateCars, cancellationToken);
+                    recommendedCars = await TryRankWithLlmByFavoritesAsync(favoriteCars, candidateCars, cancellationToken);
                 }
             }
 
@@ -163,6 +169,31 @@ namespace RentalCar.Infrastructure.Services.Cars
             };
 
 
+        }
+
+        private async Task<List<Car>> TryRankWithLlmByFavoritesAsync(
+            List<Car> favorites,
+            List<Car> candidates,
+            CancellationToken cancellationToken)
+        {
+            if (candidates.Count == 0)
+                return candidates;
+
+            try
+            {
+                using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                timeout.CancelAfter(TimeSpan.FromSeconds(2));
+                return await RankWithLlmByFavoritesAsync(favorites, candidates, timeout.Token);
+            }
+            catch (Exception ex) when (ex is OperationCanceledException or HttpRequestException or InvalidOperationException or JsonException)
+            {
+                _logger.LogWarning(ex, "LLM favori öneri sıralaması atlandı. Detay sayfası hızlı açılması için kural tabanlı sıralama kullanılacak.");
+                return candidates
+                    .OrderByDescending(x => x.ListedPrice.HasValue)
+                    .ThenByDescending(x => x.ModelYear ?? 0)
+                    .Take(6)
+                    .ToList();
+            }
         }
 
         private async Task<List<Car>> LoadSimilarCarsAsync(Car car, int take, CancellationToken ct)
@@ -338,6 +369,21 @@ namespace RentalCar.Infrastructure.Services.Cars
             await _context.SaveChangesAsync(cancellationToken);
         }
 
+        public Task<List<Car>> RecommendFromFavoritesAsync(
+            List<Car> favorites,
+            List<Car> candidates,
+            int maxCount = 6,
+            CancellationToken cancellationToken = default)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var safeMax = Math.Clamp(maxCount, 1, 12);
+            var approved = candidates.Where(x => x.IsApproved).ToList();
+            if (approved.Count == 0)
+                approved = candidates;
+
+            return Task.FromResult(RankCandidatesByFavorites(favorites, approved, safeMax));
+        }
+
         public async Task<List<Car>> RecommendByCriteriaAsync(
             List<Car> candidates,
             string criteriaSummary,
@@ -357,6 +403,9 @@ namespace RentalCar.Infrastructure.Services.Cars
 
             try
             {
+                using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                timeout.CancelAfter(TimeSpan.FromSeconds(2));
+                cancellationToken = timeout.Token;
                 var candidateRows = string.Join("\n", approved.Select(x =>
                     $"{x.Id}: {(x.CatalogBrand ?? x.Brand)} {x.Model}, yil:{x.ModelYear}, yakit:{x.FuelType}, vites:{x.Transmission}, kasa:{x.BodyType}, km:{x.OdometerKm ?? 0}, sehir:{x.City}, fiyat:{x.ListedPrice ?? 0}"));
 
@@ -387,9 +436,9 @@ Kurallar:
                 };
 
                 var client = _httpClientFactory.CreateClient();
-                client.Timeout = TimeSpan.FromSeconds(Math.Max(5, _openAiOptions.TimeoutSeconds));
+                client.Timeout = TimeSpan.FromSeconds(3);
                 using var request = new HttpRequestMessage(HttpMethod.Post, $"{_openAiOptions.BaseUrl.TrimEnd('/')}/chat/completions");
-                request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _openAiOptions.ApiKey);
+                OpenAiRequestHeaders.Apply(request, _openAiOptions);
                 request.Content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json");
 
                 using var response = await client.SendAsync(request, cancellationToken);
@@ -431,11 +480,62 @@ Kurallar:
 
                 return ordered.Take(safeMax).ToList();
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is OperationCanceledException or HttpRequestException or InvalidOperationException or JsonException)
             {
-                _logger.LogWarning(ex, "LLM kriter bazli oneriler basarisiz. Fallback uygulanacak.");
+                _logger.LogWarning(ex, "LLM kriter bazli oneriler atlandi. Kural tabanli fallback kullanilacak.");
                 return approved.Take(safeMax).ToList();
             }
+        }
+
+        private static List<Car> RankCandidatesByFavorites(List<Car> favorites, List<Car> candidates, int maxCount)
+        {
+            if (candidates.Count == 0)
+                return candidates;
+
+            if (favorites.Count == 0)
+                return candidates.Take(maxCount).ToList();
+
+            var brands = favorites
+                .Select(f => (f.CatalogBrand ?? f.Brand ?? string.Empty).Trim())
+                .Where(b => b.Length > 0)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var fuels = favorites.Select(f => f.FuelType).ToHashSet();
+            var gears = favorites.Select(f => f.Transmission).ToHashSet();
+            var years = favorites.Where(f => f.ModelYear.HasValue).Select(f => f.ModelYear!.Value).ToList();
+            var prices = favorites.Where(f => f.ListedPrice is > 0).Select(f => f.ListedPrice!.Value).ToList();
+            var avgYear = years.Count > 0 ? years.Average() : 0;
+            var avgPrice = prices.Count > 0 ? prices.Average() : 0m;
+            var minPrice = avgPrice > 0 ? avgPrice * 0.75m : 0m;
+            var maxPrice = avgPrice > 0 ? avgPrice * 1.25m : decimal.MaxValue;
+
+            int Score(Car car)
+            {
+                var score = 0;
+                var brand = (car.CatalogBrand ?? car.Brand ?? string.Empty).Trim();
+                if (brand.Length > 0 && brands.Contains(brand))
+                    score += 5;
+                else if (brand.Length > 0 && brands.Any(b =>
+                             brand.Contains(b, StringComparison.OrdinalIgnoreCase) ||
+                             b.Contains(brand, StringComparison.OrdinalIgnoreCase)))
+                    score += 3;
+
+                if (fuels.Contains(car.FuelType))
+                    score += 2;
+                if (gears.Contains(car.Transmission))
+                    score += 2;
+                if (avgYear > 0 && car.ModelYear.HasValue && Math.Abs(car.ModelYear.Value - avgYear) <= 3)
+                    score += 2;
+                if (avgPrice > 0 && car.ListedPrice is > 0 && car.ListedPrice >= minPrice && car.ListedPrice <= maxPrice)
+                    score += 3;
+
+                return score;
+            }
+
+            return candidates
+                .OrderByDescending(Score)
+                .ThenByDescending(c => c.CreatedOn)
+                .Take(maxCount)
+                .ToList();
         }
 
         private async Task<List<Car>> RankWithLlmByFavoritesAsync(List<Car> favorites, List<Car> candidates, CancellationToken cancellationToken)
@@ -482,7 +582,7 @@ Kurallar:
                 var client = _httpClientFactory.CreateClient();
                 client.Timeout = TimeSpan.FromSeconds(Math.Max(5, _openAiOptions.TimeoutSeconds));
                 using var request = new HttpRequestMessage(HttpMethod.Post, $"{_openAiOptions.BaseUrl.TrimEnd('/')}/chat/completions");
-                request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _openAiOptions.ApiKey);
+                OpenAiRequestHeaders.Apply(request, _openAiOptions);
                 request.Content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json");
 
                 using var response = await client.SendAsync(request, cancellationToken);

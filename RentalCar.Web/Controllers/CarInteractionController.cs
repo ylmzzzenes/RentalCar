@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using RentalCar.Application.Abstractions.Services.Cars;
 using System.Security.Claims;
@@ -39,8 +39,9 @@ namespace RentalCar.Web.Controllers
             {
                 await _carInteractionService.RateAsync(carId, userId, score, cancellationToken);
             }
-            catch (ArgumentException)
+            catch (ArgumentException ex)
             {
+                TempData["InteractionError"] = ex.Message;
                 return RedirectToAction("Details", "CarBrowse", new { id = carId });
             }
 
@@ -59,8 +60,9 @@ namespace RentalCar.Web.Controllers
             {
                 await _carInteractionService.AddCommentAsync(carId, userId, content, cancellationToken);
             }
-            catch (ArgumentException)
+            catch (ArgumentException ex)
             {
+                TempData["InteractionError"] = ex.Message;
                 return RedirectToAction("Details", "CarBrowse", new { id = carId });
             }
 

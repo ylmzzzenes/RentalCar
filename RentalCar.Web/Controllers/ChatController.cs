@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using RentalCar.Application.Abstractions.AI;
 using RentalCar.Application.AI.Requests;
 using RentalCar.Application.AI.Responses;
+using RentalCar.Application.Common.ContentSafety;
 
 namespace RentalCar.Controllers
 {
@@ -21,19 +22,35 @@ namespace RentalCar.Controllers
         {
             if (request is null || string.IsNullOrWhiteSpace(request.Message))
             {
-                return BadRequest(new { error = "Mesaj bos olamaz." });
+                return BadRequest(new { error = "Mesaj boş olamaz." });
             }
 
+            var message = request.Message.Trim();
+            if (AbusiveContentFilter.ContainsAbusiveLanguage(message))
+                return BadRequest(new { error = AbusiveContentFilter.DefaultErrorMessage });
+
             var sessionId = ResolveSessionId(request.SessionId);
+            if (request.SelectedCarId is > 0)
+                HttpContext.Items["AiSelectedCarId"] = request.SelectedCarId.Value;
+            if (request.CompareCarIds is { Count: >= 2 })
+                HttpContext.Items["CompareCarIds"] = request.CompareCarIds.Take(4).ToList();
+
             try
             {
-                var aiResult = await _aiService.ReplyAsync(request.Message.Trim(), sessionId, cancellationToken);
+                var aiResult = await _aiService.ReplyAsync(message, sessionId, cancellationToken);
                 var response = new ChatResponse
                 {
                     Message = aiResult.Message,
                     Intent = aiResult.Intent,
                     Cars = aiResult.Cars,
-                    SuggestedFilters = aiResult.SuggestedFilters
+                    SuggestedFilters = aiResult.SuggestedFilters,
+                    PriceAnalysis = aiResult.PriceAnalysis,
+                    ReliabilityAnalysis = aiResult.ReliabilityAnalysis,
+                    FollowUpQuestions = aiResult.FollowUpQuestions,
+                    ListingCompleteness = aiResult.ListingCompleteness,
+                    SellerQuestions = aiResult.SellerQuestions,
+                    ImprovedDescription = aiResult.ImprovedDescription,
+                    ComparisonResult = aiResult.ComparisonResult
                 };
                 return Ok(response);
             }
@@ -43,7 +60,7 @@ namespace RentalCar.Controllers
             }
             catch
             {
-                return StatusCode(500, new { error = "Asistan su an yanit veremiyor. Lutfen tekrar deneyin." });
+                return StatusCode(500, new { error = "Asistan şu an yanıt veremiyor. Lütfen tekrar deneyin." });
             }
         }
 
