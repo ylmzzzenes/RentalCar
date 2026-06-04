@@ -75,7 +75,7 @@ namespace RentalCar.Controllers
         {
             var result = await _carCatalogImageSyncService.DownloadAndAttachToCarsAsync(replaceRemoteUrls, cancellationToken);
             TempData["AdminSuccess"] =
-                $"Katalog gorselleri: islenen {result.CarsProcessed}, guncellenen {result.CarsUpdated}, atlanan {result.CarsSkipped}, indirilen dosya {result.FilesDownloaded}.";
+                $"Katalog görselleri: işlenen {result.CarsProcessed}, güncellenen {result.CarsUpdated}, atlanan {result.CarsSkipped}, indirilen dosya {result.FilesDownloaded}.";
             if (result.Errors.Count > 0)
                 TempData["AdminError"] = string.Join(" | ", result.Errors.Take(8));
             return RedirectToAction(nameof(Dashboard));
@@ -178,7 +178,7 @@ namespace RentalCar.Controllers
                 .Select(c => new AdminCarItemViewModel
                 {
                     Id = c.Id,
-                    Title = (c.CatalogBrand ?? c.Brand ?? "Arac") + " " + (c.CatalogModelName ?? c.Model ?? string.Empty),
+                    Title = (c.CatalogBrand ?? c.Brand ?? "Araç") + " " + (c.CatalogModelName ?? c.Model ?? string.Empty),
                     Price = c.ListedPrice ?? c.DailyPrice,
                     Year = c.ModelYear,
                     City = c.City,
@@ -225,8 +225,8 @@ namespace RentalCar.Controllers
                 {
                     Id = c.Id,
                     CarId = c.CarId,
-                    CarTitle = (c.Car.CatalogBrand ?? c.Car.Brand ?? "Arac") + " " + (c.Car.CatalogModelName ?? c.Car.Model ?? string.Empty),
-                    UserName = c.User.UserName ?? "Kullanici",
+                    CarTitle = (c.Car.CatalogBrand ?? c.Car.Brand ?? "Araç") + " " + (c.Car.CatalogModelName ?? c.Car.Model ?? string.Empty),
+                    UserName = c.User.UserName ?? "Kullanıcı",
                     Content = c.Content,
                     CreatedAt = c.CreatedOn
                 })
@@ -258,8 +258,8 @@ namespace RentalCar.Controllers
                 {
                     Id = r.Id,
                     CarId = r.CarId,
-                    CarTitle = (r.Car.CatalogBrand ?? r.Car.Brand ?? "Arac") + " " + (r.Car.CatalogModelName ?? r.Car.Model ?? string.Empty),
-                    UserName = r.User.UserName ?? "Kullanici",
+                    CarTitle = (r.Car.CatalogBrand ?? r.Car.Brand ?? "Araç") + " " + (r.Car.CatalogModelName ?? r.Car.Model ?? string.Empty),
+                    UserName = r.User.UserName ?? "Kullanıcı",
                     Score = r.Score,
                     CreatedAt = r.CreatedOn
                 })
@@ -291,8 +291,8 @@ namespace RentalCar.Controllers
                 {
                     Id = f.Id,
                     CarId = f.CarId,
-                    CarTitle = (f.Car.CatalogBrand ?? f.Car.Brand ?? "Arac") + " " + (f.Car.CatalogModelName ?? f.Car.Model ?? string.Empty),
-                    UserName = f.User.UserName ?? "Kullanici",
+                    CarTitle = (f.Car.CatalogBrand ?? f.Car.Brand ?? "Araç") + " " + (f.Car.CatalogModelName ?? f.Car.Model ?? string.Empty),
+                    UserName = f.User.UserName ?? "Kullanıcı",
                     CreatedAt = f.CreatedOn
                 })
                 .ToListAsync();

@@ -179,9 +179,20 @@ label {
     right: 20px;
     bottom: 20px;
     z-index: 1200;
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: flex-end;
+    gap: 0.75rem;
+    max-height: calc(100vh - 40px);
+    pointer-events: none;
+}
+
+.ai-chat-widget > * {
+    pointer-events: auto;
 }
 
 .ai-chat-toggle {
+    flex-shrink: 0;
     border: 0;
     border-radius: 999px;
     padding: 0.7rem 1rem;
@@ -192,7 +203,10 @@ label {
 }
 
 .ai-chat-panel {
+    display: flex;
+    flex-direction: column;
     width: min(620px, 96vw);
+    max-height: min(85vh, 720px);
     background: rgba(7, 12, 30, 0.96);
     border: 1px solid rgba(255, 255, 255, 0.12);
     border-radius: 1rem;
@@ -201,17 +215,27 @@ label {
 }
 
 .ai-chat-header {
+    flex-shrink: 0;
     display: flex;
     justify-content: space-between;
     align-items: center;
     padding: 0.8rem 1rem;
     border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(7, 12, 30, 0.98);
+    z-index: 2;
+}
+
+.ai-chat-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
 }
 
 .ai-chat-messages {
-    padding: 0.9rem;
-    max-height: 460px;
-    overflow-y: auto;
+    padding: 0.9rem 0.9rem 0.35rem;
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
@@ -237,7 +261,7 @@ label {
     display: grid;
     grid-template-columns: 1fr;
     gap: 0.45rem;
-    padding: 0 0.9rem 0.8rem;
+    padding: 0.35rem 0.9rem 0.9rem;
 }
 
 .ai-car-card {
@@ -257,18 +281,118 @@ label {
 }
 
 .ai-chat-input-wrap {
+    flex-shrink: 0;
     padding: 0.9rem;
     border-top: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(7, 12, 30, 0.98);
+}
+
+.ai-insight-card {
+    border: 1px solid rgba(99, 102, 241, 0.35);
+    background: rgba(99, 102, 241, 0.12);
+    border-radius: 0.65rem;
+    padding: 0.6rem 0.7rem;
+}
+
+.ai-insight-title {
+    font-weight: 600;
+    font-size: 0.88rem;
+    margin-bottom: 0.25rem;
+}
+
+.ai-followups {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+}
+
+.ai-followup-btn {
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    background: rgba(255, 255, 255, 0.06);
+    color: #e5e7eb;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    padding: 0.25rem 0.55rem;
+}
+
+.ai-bubble-loading {
+    opacity: 0.75;
+    font-style: italic;
+}
+
+.llm-price-report {
+    line-height: 1.45;
+    color: #e5e7eb;
+}
+
+.llm-price-report h6 {
+    font-size: 0.88rem;
+    letter-spacing: 0.02em;
+}
+
+.compare-table-wrap {
+    border-radius: 1rem;
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    overflow: hidden;
+}
+
+.compare-table {
+    --bs-table-bg: transparent;
+    --bs-table-color: #e5e7eb;
+    --bs-table-border-color: rgba(148, 163, 184, 0.15);
+    margin-bottom: 0;
+}
+
+.compare-table th,
+.compare-table td {
+    background: rgba(15, 23, 42, 0.85);
+    vertical-align: top;
+    min-width: 140px;
+}
+
+.compare-row-label {
+    font-weight: 600;
+    color: #94a3b8;
+    width: 160px;
+}
+
+.compare-cell-best {
+    background: rgba(234, 179, 8, 0.08) !important;
+}
+
+.compare-thumb {
+    width: 100%;
+    max-width: 160px;
+    border-radius: 0.5rem;
+    aspect-ratio: 16/10;
+    object-fit: cover;
+}
+
+.compare-best-badge {
+    font-size: 0.65rem;
+    margin-left: 0.25rem;
 }
 
 /* ——— Araç detay (ilan sayfası) ——— */
 .car-detail-page .object-fit-cover {
-    object-fit: cover;
+    object-fit: contain;
+    background:
+        radial-gradient(circle at 50% 35%, rgba(99, 102, 241, 0.18), transparent 46%),
+        linear-gradient(135deg, #070b16, #111827);
+    padding: 0.5rem;
 }
 
 .car-detail-gallery {
     background: rgba(16, 22, 45, 0.92);
     border: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+
+.car-detail-gallery #car-detail-main-img {
+    object-fit: contain;
+    object-position: center;
+    background:
+        radial-gradient(circle at 50% 35%, rgba(99, 102, 241, 0.18), transparent 46%),
+        linear-gradient(135deg, #070b16, #111827);
 }
 
 .car-detail-gallery .thumb-img {

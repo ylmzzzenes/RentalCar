@@ -67,15 +67,15 @@ namespace RentalCar.Controllers
                     {
                         await _emailSender.SendEmailAsync(
                             user.Email!,
-                            "Hesap Onayi",
-                            $"Lutfen email hesabinizi onaylamak icin linke <a href='{confirmationUrl}'>tiklayiniz.</a>");
+                            "Hesap Onayı",
+                            $"Lütfen e-posta hesabınızı onaylamak için linke <a href='{confirmationUrl}'>tıklayınız.</a>");
 
-                        TempData["Message"] = "Onay e-postasi gonderildi. Lutfen gelen kutunuzu kontrol edin.";
+                        TempData["Message"] = "Onay e-postası gönderildi. Lütfen gelen kutunuzu kontrol edin.";
                     }
                     catch (SmtpException ex)
                     {
-                        _logger.LogError(ex, "Kayit sonrasi e-posta gonderilemedi. UserId: {UserId}", user.Id);
-                        TempData["Message"] = "Hesap olusturuldu ancak e-posta gonderilemedi. SMTP ayarlarinizi kontrol edin.";
+                        _logger.LogError(ex, "Kayıt sonrası e-posta gönderilemedi. UserId: {UserId}", user.Id);
+                        TempData["Message"] = "Hesap oluşturuldu ancak e-posta gönderilemedi. SMTP ayarlarınızı kontrol edin.";
                     }
 
                     return RedirectToAction("Login", "Account");
@@ -128,7 +128,7 @@ namespace RentalCar.Controllers
             }
             else
             {
-                ModelState.AddModelError("", "Lutfen form alanlarini kontrol edin.");
+                ModelState.AddModelError("", "Lütfen form alanlarını kontrol edin.");
             }
             return View(model);
         }
@@ -163,7 +163,7 @@ namespace RentalCar.Controllers
         [AllowAnonymous]
         public IActionResult AccessDenied()
         {
-            TempData["Message"] = "Bu sayfaya erisim yetkiniz yok.";
+                TempData["Message"] = "Bu sayfaya erişim yetkiniz yok.";
             return RedirectToAction(nameof(Login));
         }
 
@@ -188,15 +188,15 @@ namespace RentalCar.Controllers
             {
                 await _emailSender.SendEmailAsync(
                     Email,
-                    "Parola sifirlama",
-                    $"Parolanizi sifirlamak icin linke <a href='{resetUrl}'>tiklayiniz.</a>");
+                    "Parola sıfırlama",
+                    $"Parolanızı sıfırlamak için linke <a href='{resetUrl}'>tıklayınız.</a>");
 
-                TempData["Message"] = "Parola sifirlama e-postasi gonderildi.";
+                TempData["Message"] = "Parola sıfırlama e-postası gönderildi.";
             }
             catch (SmtpException ex)
             {
-                _logger.LogError(ex, "Sifre sifirlama e-postasi gonderilemedi. Email: {Email}", Email);
-                TempData["Message"] = "E-posta gonderilemedi. SMTP ayarlarini kontrol edin.";
+                _logger.LogError(ex, "Şifre sıfırlama e-postası gönderilemedi. Email: {Email}", Email);
+                TempData["Message"] = "E-posta gönderilemedi. SMTP ayarlarını kontrol edin.";
             }
 
             return View();

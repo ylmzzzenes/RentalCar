@@ -56,7 +56,7 @@
             @foreach (var car in Model.Take(6))
             {
                 var cover = car.ImageUrls.FirstOrDefault();
-                var imgSrc = string.IsNullOrWhiteSpace(cover) ? "https://via.placeholder.com/640x360?text=Arac" : Url.Content($"~/Images/Upload/{cover}");
+                var imgSrc = string.IsNullOrWhiteSpace(cover) ? "https://placehold.co/640x360/111827/e5e7eb?text=Ara%C3%A7" : Url.Content($"~/Images/Upload/{cover}");
                 <div class="col">
                     <article class="car-card">
                         <div class="car-card__media"><img src="@imgSrc" alt="@car.Model" /></div>

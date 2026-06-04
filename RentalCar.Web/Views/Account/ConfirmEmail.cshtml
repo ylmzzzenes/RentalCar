@@ -1,10 +1,10 @@
 @{
-    ViewData["Title"] = "Hesap Onayi";
+    ViewData["Title"] = "Hesap Onayı";
 }
 
 <div class="auth-card text-center">
-    <h1 class="auth-title">Hesap Onayi</h1>
-    <p class="auth-subtitle">E-posta dogrulama sonucu asagidadir.</p>
+    <h1 class="auth-title">Hesap Onayı</h1>
+    <p class="auth-subtitle">E-posta doğrulama sonucu aşağıdadır.</p>
 
     @if (TempData["Message"] != null)
     {
@@ -12,7 +12,7 @@
     }
 
     <div class="d-flex flex-column flex-sm-row justify-content-center gap-2">
-        <a asp-controller="Account" asp-action="Login" class="btn btn-primary-gradient">Login</a>
-        <a asp-controller="Account" asp-action="Create" class="btn btn-outline-light">Register</a>
+        <a asp-controller="Account" asp-action="Login" class="btn btn-primary-gradient">Giriş yap</a>
+        <a asp-controller="Account" asp-action="Create" class="btn btn-outline-light">Kayıt ol</a>
     </div>
 </div>

@@ -2,22 +2,22 @@
 @model CreateViewModel
 
 @{
-    ViewData["Title"] = "Register";
+    ViewData["Title"] = "Kayıt Ol";
 }
 
 <div class="auth-card">
-    <h2 class="auth-title">Kayit Ol</h2>
-    <p class="auth-subtitle">Hizli bir kayitla platformun tum ozelliklerini kullanmaya basla.</p>
+    <h2 class="auth-title">Kayıt Ol</h2>
+    <p class="auth-subtitle">Hızlı bir kayıtla platformun tüm özelliklerini kullanmaya başla.</p>
 
     <form asp-controller="Account" asp-action="Create" method="post">
         <div asp-validation-summary="All" class="alert alert-danger py-2 mb-3" role="alert"></div>
 
         <div class="mb-3">
             <label asp-for="FullName" class="form-label">Ad Soyad</label>
-            <input asp-for="FullName" class="form-control" placeholder="Adiniz Soyadiniz" />
+            <input asp-for="FullName" class="form-control" placeholder="Adınız Soyadınız" />
         </div>
         <div class="mb-3">
-            <label asp-for="UserName" class="form-label">Kullanici Adi</label>
+            <label asp-for="UserName" class="form-label">Kullanıcı adı</label>
             <input asp-for="UserName" class="form-control" placeholder="kullaniciadi" />
         </div>
         <div class="mb-3">
@@ -25,18 +25,18 @@
             <input asp-for="Email" class="form-control" placeholder="ornek@mail.com" />
         </div>
         <div class="mb-3">
-            <label asp-for="Password" class="form-label">Sifre</label>
-            <input asp-for="Password" class="form-control" type="password" placeholder="Sifrenizi belirleyin" />
+            <label asp-for="Password" class="form-label">Şifre</label>
+            <input asp-for="Password" class="form-control" type="password" placeholder="Şifrenizi belirleyin" />
         </div>
         <div class="mb-3">
-            <label asp-for="ConfirmPassword" class="form-label">Sifre Tekrar</label>
-            <input asp-for="ConfirmPassword" class="form-control" type="password" placeholder="Sifrenizi tekrar girin" />
+            <label asp-for="ConfirmPassword" class="form-label">Şifre tekrar</label>
+            <input asp-for="ConfirmPassword" class="form-control" type="password" placeholder="Şifrenizi tekrar girin" />
         </div>
-        <button type="submit" class="btn btn-primary-gradient w-100">Register</button>
+        <button type="submit" class="btn btn-primary-gradient w-100">Kayıt ol</button>
     </form>
 
     <div class="text-center mt-4">
-        <span class="text-secondary">Zaten bir hesabin var mi?</span>
-        <a asp-action="Login" class="ms-1 link-light">Login</a>
+        <span class="text-secondary">Zaten bir hesabın var mı?</span>
+        <a asp-action="Login" class="ms-1 link-light">Giriş yap</a>
     </div>
 </div>

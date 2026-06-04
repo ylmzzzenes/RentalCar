@@ -1,7 +1,7 @@
 @model RentalCar.Application.Dtos.Purchases.PurchasePageDto
 @{
     ViewData["Title"] = "Satın alma onayı";
-    string Img(string? u) => string.IsNullOrWhiteSpace(u) ? "https://via.placeholder.com/640x360?text=Arac" :
+    string Img(string? u) => string.IsNullOrWhiteSpace(u) ? "https://placehold.co/640x360/111827/e5e7eb?text=Ara%C3%A7" :
         (u.StartsWith("http", StringComparison.OrdinalIgnoreCase) ? u : Url.Content($"~/Images/Upload/{u}"));
 }
 
@@ -12,7 +12,7 @@
     <div class="section-card mb-4 overflow-hidden">
         @if (Model.ImageUrls.Count > 0)
         {
-            <img src="@Img(Model.ImageUrls[0])" class="w-100" alt="@Model.Brand" style="max-height:240px; object-fit:cover;" />
+            <img src="@Img(Model.ImageUrls[0])" class="purchase-car-image w-100" alt="@Model.Brand" />
         }
         <div class="section-card__body">
             <h5 class="text-main fw-bold">@Model.Brand @Model.Model</h5>

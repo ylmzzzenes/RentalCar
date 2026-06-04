@@ -11,7 +11,7 @@
     <div class="col-lg-4">
         <div class="section-card profile-sidebar">
             <div class="section-card__body">
-                <img src="@(string.IsNullOrWhiteSpace(Model.ProfileImageUrl) ? "https://via.placeholder.com/220x220?text=Profil" : Url.Content($"~/Images/Profile/{Model.ProfileImageUrl}"))"
+                <img src="@(string.IsNullOrWhiteSpace(Model.ProfileImageUrl) ? "https://placehold.co/220x220/111827/e5e7eb?text=Profil" : Url.Content($"~/Images/Profile/{Model.ProfileImageUrl}"))"
                      class="profile-avatar mb-3"
                      alt="Profil fotoğrafı" />
                 <h5 class="fw-bold mb-1">@Model.FullName</h5>

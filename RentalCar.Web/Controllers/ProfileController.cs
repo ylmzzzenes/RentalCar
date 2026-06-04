@@ -67,7 +67,7 @@ namespace RentalCar.Controllers
                 return View("Index", model);
             }
 
-            TempData["Message"] = "Profil bilgileri guncellendi.";
+            TempData["Message"] = "Profil bilgileri güncellendi.";
             return RedirectToAction(nameof(Index));
         }
     }

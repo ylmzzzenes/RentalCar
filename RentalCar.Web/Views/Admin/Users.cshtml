@@ -1,6 +1,6 @@
 @model List<RentalCar.ViewModels.Admin.AdminUserItemViewModel>
 @{
-    ViewData["Title"] = "Kullanici Yonetimi";
+    ViewData["Title"] = "Kullanıcı Yönetimi";
 }
 
 @{
@@ -21,11 +21,11 @@
     <table class="table app-table align-middle mb-0">
         <thead>
             <tr>
-                <th>Kullanici</th>
+                <th>Kullanıcı</th>
                 <th>E-posta</th>
                 <th>Rol</th>
                 <th>Durum</th>
-                <th class="text-end">Islemler</th>
+                <th class="text-end">İşlemler</th>
             </tr>
         </thead>
         <tbody>
@@ -45,12 +45,12 @@
                                 @if (user.Role == "Admin")
                                 {
                                     <option value="Admin" selected>Admin</option>
-                                    <option value="User">User</option>
+                                    <option value="User">Kullanıcı</option>
                                 }
                                 else
                                 {
                                     <option value="Admin">Admin</option>
-                                    <option value="User" selected>User</option>
+                                    <option value="User" selected>Kullanıcı</option>
                                 }
                             </select>
                             <button class="btn btn-sm btn-outline-light" type="submit">Kaydet</button>
@@ -72,10 +72,10 @@
                                 @Html.AntiForgeryToken()
                                 <input type="hidden" name="userId" value="@user.Id" />
                                 <button class="btn btn-sm @(user.IsLocked ? "btn-success" : "btn-warning")" type="submit">
-                                    @(user.IsLocked ? "Kilidi Ac" : "Kilitle")
+                                    @(user.IsLocked ? "Kilidi Aç" : "Kilitle")
                                 </button>
                             </form>
-                            <form asp-action="DeleteUser" method="post" onsubmit="return confirm('Kullaniciyi silmek istediginize emin misiniz?');">
+                            <form asp-action="DeleteUser" method="post" onsubmit="return confirm('Kullanıcıyı silmek istediğinize emin misiniz?');">
                                 @Html.AntiForgeryToken()
                                 <input type="hidden" name="userId" value="@user.Id" />
                                 <button class="btn btn-sm btn-danger" type="submit">Sil</button>

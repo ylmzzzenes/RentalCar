@@ -271,14 +271,35 @@
 
 .car-card__media {
     position: relative;
-    background: rgba(7, 11, 22, 0.6);
+    background:
+        radial-gradient(circle at 50% 35%, rgba(99, 102, 241, 0.16), transparent 45%),
+        linear-gradient(135deg, rgba(7, 11, 22, 0.96), rgba(15, 23, 42, 0.92));
+    min-height: 220px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
 }
 
 .car-card__media img,
 .car-card__media .carousel-item img {
-    height: 200px;
-    object-fit: cover;
+    height: 220px;
+    object-fit: contain;
     width: 100%;
+    padding: 0.5rem;
+    filter: drop-shadow(0 16px 24px rgba(0, 0, 0, 0.35));
+}
+
+.car-card__media .carousel,
+.car-card__media .carousel-inner,
+.car-card__media .carousel-item {
+    width: 100%;
+    height: 100%;
+}
+
+.car-card__media img[src*="placeholder"] {
+    object-fit: cover;
+    padding: 0;
+    filter: none;
 }
 
 .car-card__badge-trust {
@@ -863,8 +884,27 @@
 }
 
 .profile-avatar {
+    display: block;
+    width: 132px;
+    height: 132px;
+    max-width: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+    object-position: center;
     border: 3px solid rgba(124, 58, 237, 0.45);
     box-shadow: var(--shadow-soft);
+    background: rgba(15, 23, 42, 0.8);
+    margin-inline: auto;
+}
+
+.purchase-car-image {
+    max-height: 260px;
+    object-fit: contain;
+    object-position: center;
+    padding: 0.75rem;
+    background:
+        radial-gradient(circle at 50% 35%, rgba(99, 102, 241, 0.16), transparent 45%),
+        linear-gradient(135deg, rgba(7, 11, 22, 0.96), rgba(15, 23, 42, 0.92));
 }
 
 /* ——— AI FAB ——— */
