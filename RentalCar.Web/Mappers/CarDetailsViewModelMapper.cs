@@ -24,7 +24,10 @@ public class CarDetailsViewModelMapper : ICarDetailsViewModelMapper
             ReliabilityExplanation = result.ReliabilityExplanation,
             ReliabilityFactors = result.ReliabilityFactors,
             PriceInsight = result.PriceInsight,
+            PriceAnalysis = result.PriceAnalysis,
             SelectedAnalysisEngine = result.SelectedAnalysisEngine,
-            ListingQuality = result.ListingQuality
+            ListingQuality = result.ListingQuality,
+            ListingCompleteness = result.ListingCompleteness,
+            SellerQuestions = result.SellerQuestions
         };
 }

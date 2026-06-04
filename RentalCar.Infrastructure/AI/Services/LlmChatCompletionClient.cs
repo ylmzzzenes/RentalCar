@@ -34,6 +34,30 @@ public sealed class LlmChatCompletionClient
         _logger = logger;
     }
 
+    public async Task<(int StatusCode, string Body)> PostPayloadAsync(
+        string baseUrl,
+        string apiKey,
+        string jsonPayload,
+        string? siteUrl,
+        string? appName,
+        int timeoutSeconds,
+        CancellationToken cancellationToken)
+    {
+        using var client = CreateClient(timeoutSeconds);
+        using var httpRequest = new HttpRequestMessage(HttpMethod.Post, $"{baseUrl.TrimEnd('/')}/chat/completions");
+        var trimmedKey = apiKey.Trim();
+        httpRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", trimmedKey);
+        if (!string.IsNullOrWhiteSpace(siteUrl))
+            httpRequest.Headers.TryAddWithoutValidation("HTTP-Referer", siteUrl);
+        if (!string.IsNullOrWhiteSpace(appName))
+            httpRequest.Headers.TryAddWithoutValidation("X-Title", appName);
+        httpRequest.Content = new StringContent(jsonPayload, Encoding.UTF8, "application/json");
+
+        using var response = await client.SendAsync(httpRequest, cancellationToken);
+        var body = await response.Content.ReadAsStringAsync(cancellationToken);
+        return ((int)response.StatusCode, body);
+    }
+
     public async Task<LlmChatResponse> CompleteAsync(LlmChatRequest request, int timeoutSeconds, CancellationToken cancellationToken)
     {
         var sw = System.Diagnostics.Stopwatch.StartNew();
@@ -46,11 +70,10 @@ public sealed class LlmChatCompletionClient
                 messages = request.Messages.Select(m => new { role = m.Role, content = m.Content }).ToArray()
             };
 
-            var client = _httpClientFactory.CreateClient(nameof(LlmChatCompletionClient));
-            client.Timeout = TimeSpan.FromSeconds(Math.Max(10, timeoutSeconds));
+            using var client = CreateClient(timeoutSeconds);
 
             using var httpRequest = new HttpRequestMessage(HttpMethod.Post, $"{request.BaseUrl.TrimEnd('/')}/chat/completions");
-            httpRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", request.ApiKey);
+            httpRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", request.ApiKey.Trim());
             if (!string.IsNullOrWhiteSpace(request.SiteUrl))
                 httpRequest.Headers.TryAddWithoutValidation("HTTP-Referer", request.SiteUrl);
             if (!string.IsNullOrWhiteSpace(request.AppName))
@@ -85,6 +108,15 @@ public sealed class LlmChatCompletionClient
             _logger.LogDebug(ex, "LLM completion failed for model {Model}", request.Model);
             return new LlmChatResponse(false, null, null, null, (int)sw.ElapsedMilliseconds, ex.Message, null);
         }
+    }
+
+    private static HttpClient CreateClient(int timeoutSeconds)
+    {
+        var handler = new HttpClientHandler { AllowAutoRedirect = false };
+        return new HttpClient(handler, disposeHandler: true)
+        {
+            Timeout = TimeSpan.FromSeconds(Math.Max(10, timeoutSeconds))
+        };
     }
 
     private static string? TryReadError(string body)

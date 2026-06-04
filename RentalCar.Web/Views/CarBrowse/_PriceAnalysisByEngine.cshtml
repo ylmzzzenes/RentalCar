@@ -1,0 +1,275 @@
+@using RentalCar.Application.Contracts.Cars
+@using RentalCar.Application.Contracts.Cars.PriceAnalysis
+@using RentalCar.Application.Services.Cars
+@model RentalCar.ViewModels.CarDetailsViewModel
+
+@{
+    string RenderLlmMarkdown(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return "";
+        var sb = new System.Text.StringBuilder();
+        foreach (var line in raw.Split('\n'))
+        {
+            var t = line.TrimEnd();
+            if (t.StartsWith("## ", StringComparison.Ordinal))
+                sb.Append($"<h6 class=\"text-warning fw-semibold mt-2 mb-1\">{System.Net.WebUtility.HtmlEncode(t[3..])}</h6>");
+            else if (t.StartsWith("- ", StringComparison.Ordinal))
+                sb.Append($"<div class=\"ms-2 mb-1\">• {System.Net.WebUtility.HtmlEncode(t[2..])}</div>");
+            else if (!string.IsNullOrWhiteSpace(t))
+                sb.Append($"<p class=\"mb-1\">{System.Net.WebUtility.HtmlEncode(t)}</p>");
+        }
+        return sb.ToString();
+    }
+    var car = Model.Car;
+    var pa = Model.PriceAnalysis;
+    var pi = Model.PriceInsight;
+    var engine = Model.SelectedAnalysisEngine;
+    string MoneyOrDash(decimal? v) => (v.HasValue && v.Value > 0) ? $"{v.Value:N0} TL" : "—";
+    string ShowOrDash(string? s) => string.IsNullOrWhiteSpace(s) ? "—" : s!;
+    string RefSourceTr(string? s) => s switch
+    {
+        ReferencePriceSources.WeightedMlAndMarket => "ML + benzer ilan (ağırlıklı)",
+        ReferencePriceSources.SimilarListingMedian => "Benzer ilan medyanı",
+        ReferencePriceSources.MlPrediction => "ML tahmini",
+        _ => "Sınırlı veri"
+    };
+    var mlBand = (DisplayTahmin: 0m, DisplayAlt: 0m, DisplayUst: 0m, ModelMid: 0m);
+    if (pa?.PredictedPrice is > 0)
+    {
+        var b = MlPricePresentation.ToDisplayBand(pa.PredictedPrice, pa.PredictedPriceLow, pa.PredictedPriceHigh);
+        mlBand = (b.DisplayTahmin, b.DisplayAlt, b.DisplayUst, b.ModelMid);
+    }
+    var llmDecision = pa?.LlmAnalysis?.UsedLlm == true ? pa.LlmAnalysis.ShortDecision : null;
+    var risks = engine == AnalysisEngineType.LargeLanguageModel && pa?.LlmAnalysis?.RiskFactors.Count > 0
+        ? pa.LlmAnalysis.RiskFactors
+        : pa?.RiskFactors ?? pi?.Risks ?? Array.Empty<string>();
+    var positives = engine == AnalysisEngineType.LargeLanguageModel && pa?.LlmAnalysis?.PositiveFactors.Count > 0
+        ? pa.LlmAnalysis.PositiveFactors
+        : pa?.PositiveFactors ?? pi?.PositiveFactors ?? Array.Empty<string>();
+}
+
+<div class="row g-3">
+    <div class="col-lg-8">
+        <div class="card car-detail-ai-panel border-0 rounded-4 h-100">
+            <div class="card-body p-4">
+
+                @if (engine == AnalysisEngineType.RuleBased)
+                {
+                    <p class="car-detail-muted-note small mb-3">Yalnızca <strong>benzer ilan medyanı</strong> ve kural tabanlı piyasa kıyası gösterilir.</p>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6 col-md-4">
+                            <span class="car-detail-ai-label d-block">İlan fiyatı</span>
+                            <strong class="text-white">@MoneyOrDash(pa?.ListedPrice ?? pi?.ListedPrice)</strong>
+                        </div>
+                        <div class="col-6 col-md-4">
+                            <span class="car-detail-ai-label d-block">Piyasa referansı</span>
+                            <strong class="text-white">@MoneyOrDash(pa?.ReferencePrice ?? pi?.ReferencePrice)</strong>
+                        </div>
+                        <div class="col-6 col-md-4">
+                            <span class="car-detail-ai-label d-block">Benzer ilan medyanı</span>
+                            <strong class="text-white">@MoneyOrDash(pa?.MarketMedianPrice ?? pi?.MarketMedianPrice)</strong>
+                        </div>
+                        <div class="col-6 col-md-4">
+                            <span class="car-detail-ai-label d-block">Fark (ilan / referans)</span>
+                            <strong class="text-white">
+                                @(pa?.DifferenceAmount is decimal da ? $"{da:N0} TL" : "—")
+                                @(pa?.DifferencePercent is decimal dp ? $" (%{dp:N1})" : "")
+                            </strong>
+                        </div>
+                        <div class="col-6 col-md-4">
+                            <span class="car-detail-ai-label d-block">Benzer ilan / güven</span>
+                            <strong class="text-white">@(pa?.SimilarListingCount ?? pi?.ComparableCarsCount ?? 0) ilan · @(pa?.ConfidenceLevel.ToString() ?? $"{pi?.ConfidenceScore}/100")</strong>
+                        </div>
+                    </div>
+                    <p class="car-detail-ai-body mb-3"><strong>Özet:</strong> @ShowOrDash(pa?.Summary ?? pi?.Summary)</p>
+                    @if (pa?.MarketPerspective?.ReferencePrice is > 0)
+                    {
+                        <div class="p-2 rounded-3 border border-info border-opacity-25 bg-info bg-opacity-10">
+                            <div class="small text-uppercase text-info mb-1">Kural tabanlı piyasa</div>
+                            <div class="fw-semibold text-white">@pa.MarketPerspective.Label</div>
+                            <div class="small">Medyan: @MoneyOrDash(pa.MarketPerspective.ReferencePrice)
+                                @(pa.MarketPerspective.DifferencePercent.HasValue ? $" · %{pa.MarketPerspective.DifferencePercent.Value:N1}" : "")</div>
+                        </div>
+                    }
+                }
+                else if (engine == AnalysisEngineType.MachineLearning)
+                {
+                    <p class="car-detail-muted-note small mb-3">Yalnızca <strong>ML tahmini</strong> gösterilir. Tahmin satırı model değerinin %10 üzeridir; alt/üst band model ortasına göredir.</p>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6 col-md-4">
+                            <span class="car-detail-ai-label d-block">İlan fiyatı</span>
+                            <strong class="text-white">@MoneyOrDash(pa?.ListedPrice)</strong>
+                        </div>
+                        <div class="col-6 col-md-4">
+                            <span class="car-detail-ai-label d-block">Tahmin (gösterim)</span>
+                            <strong class="text-white">@MoneyOrDash(mlBand.DisplayTahmin)</strong>
+                        </div>
+                        <div class="col-6 col-md-4">
+                            <span class="car-detail-ai-label d-block">Model orta</span>
+                            <strong class="text-white">@MoneyOrDash(mlBand.ModelMid)</strong>
+                        </div>
+                        <div class="col-6 col-md-4">
+                            <span class="car-detail-ai-label d-block">Alt band</span>
+                            <strong class="text-white">@MoneyOrDash(mlBand.DisplayAlt)</strong>
+                        </div>
+                        <div class="col-6 col-md-4">
+                            <span class="car-detail-ai-label d-block">Üst band</span>
+                            <strong class="text-white">@MoneyOrDash(mlBand.DisplayUst)</strong>
+                        </div>
+                        <div class="col-6 col-md-4">
+                            <span class="car-detail-ai-label d-block">Fark (ilan / model)</span>
+                            <strong class="text-white">
+                                @(pa?.DifferenceAmount is decimal da ? $"{da:N0} TL" : "—")
+                                @(pa?.DifferencePercent is decimal dp ? $" (%{dp:N1})" : "")
+                            </strong>
+                        </div>
+                    </div>
+                    <p class="car-detail-muted-note small mb-2">Referans: <strong>ML tahmini</strong></p>
+                    <p class="car-detail-ai-body mb-3"><strong>Özet:</strong> @ShowOrDash(pa?.Summary)</p>
+                    @if (!string.IsNullOrWhiteSpace(pa?.Recommendation))
+                    {
+                        <p class="car-detail-ai-body small mb-3"><strong>Öneri:</strong> @pa.Recommendation</p>
+                    }
+                    @if (pa?.MlPerspective?.ReferencePrice is > 0)
+                    {
+                        <div class="p-2 rounded-3 border border-primary border-opacity-25 bg-primary bg-opacity-10">
+                            <div class="small text-uppercase text-primary mb-1">ML değerlendirmesi</div>
+                            <div class="fw-semibold text-white">@pa.MlPerspective.Label</div>
+                            <div class="small">Model orta: @MoneyOrDash(pa.MlPerspective.ReferencePrice)
+                                @(pa.MlPerspective.DifferencePercent.HasValue ? $" · İlan farkı %{pa.MlPerspective.DifferencePercent.Value:N1}" : "")</div>
+                        </div>
+                    }
+                }
+                else if (engine == AnalysisEngineType.LargeLanguageModel)
+                {
+                    <p class="car-detail-muted-note small mb-3">Yalnızca <strong>LLM (Groq)</strong> niteliksel fiyat analizi gösterilir; sayısal referans ve piyasa kartları gizlidir.</p>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6 col-md-4">
+                            <span class="car-detail-ai-label d-block">İlan fiyatı</span>
+                            <strong class="text-white">@MoneyOrDash(pa?.ListedPrice ?? pi?.ListedPrice)</strong>
+                        </div>
+                        @if (!string.IsNullOrWhiteSpace(llmDecision))
+                        {
+                            <div class="col-6 col-md-8">
+                                <span class="car-detail-ai-label d-block">LLM kısa karar</span>
+                                <strong class="text-white">@llmDecision</strong>
+                            </div>
+                        }
+                    </div>
+                    @if (pa?.LlmAnalysis != null)
+                    {
+                        <div class="p-3 rounded-3 border border-warning border-opacity-35 bg-warning bg-opacity-10">
+                            <div class="small text-uppercase text-warning mb-2">LLM fiyat analizi</div>
+                            @if (pa.LlmAnalysis.UsedLlm && !string.IsNullOrWhiteSpace(pa.LlmAnalysis.FormattedReport))
+                            {
+                                @if (!string.IsNullOrWhiteSpace(pa.LlmAnalysis.ConfidenceLevelTr))
+                                {
+                                    <span class="badge bg-dark text-warning mb-2">@pa.LlmAnalysis.ConfidenceLevelTr</span>
+                                }
+                                <div class="llm-price-report small">@Html.Raw(RenderLlmMarkdown(pa.LlmAnalysis.FormattedReport))</div>
+                            }
+                            else
+                            {
+                                <p class="car-detail-ai-body small mb-0">@pa.LlmAnalysis.Explanation</p>
+                            }
+                        </div>
+                    }
+                }
+                else
+                {
+                    <p class="car-detail-muted-note small mb-3"><strong>Hibrit:</strong> @(Model.MachineLearningConfigured ? "ML, benzer ilan piyasası ve LLM yorumu birlikte." : "Benzer ilan piyasası ve LLM yorumu birlikte.")</p>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6 col-md-4">
+                            <span class="car-detail-ai-label d-block">İlan fiyatı</span>
+                            <strong class="text-white">@MoneyOrDash(pa?.ListedPrice ?? pi?.ListedPrice)</strong>
+                        </div>
+                        <div class="col-6 col-md-4">
+                            <span class="car-detail-ai-label d-block">Referans fiyat</span>
+                            <strong class="text-white">@MoneyOrDash(pa?.ReferencePrice ?? pi?.ReferencePrice)</strong>
+                        </div>
+                        @if (Model.MachineLearningConfigured && mlBand.DisplayTahmin > 0)
+                        {
+                            <div class="col-6 col-md-4">
+                                <span class="car-detail-ai-label d-block">Tahmin (gösterim)</span>
+                                <strong class="text-white">@MoneyOrDash(mlBand.DisplayTahmin)</strong>
+                            </div>
+                            <div class="col-6 col-md-4">
+                                <span class="car-detail-ai-label d-block">ML model orta</span>
+                                <strong class="text-white">@MoneyOrDash(mlBand.ModelMid)</strong>
+                            </div>
+                        }
+                        <div class="col-6 col-md-4">
+                            <span class="car-detail-ai-label d-block">Benzer ilan medyanı</span>
+                            <strong class="text-white">@MoneyOrDash(pa?.MarketMedianPrice ?? pi?.MarketMedianPrice)</strong>
+                        </div>
+                        <div class="col-6 col-md-4">
+                            <span class="car-detail-ai-label d-block">Fark (ilan / referans)</span>
+                            <strong class="text-white">
+                                @(pa?.DifferenceAmount is decimal da ? $"{da:N0} TL" : "—")
+                                @(pa?.DifferencePercent is decimal dp ? $" (%{dp:N1})" : "")
+                            </strong>
+                        </div>
+                    </div>
+                    @if (pa != null)
+                    {
+                        <p class="car-detail-muted-note small mb-2">Referans kaynağı: <strong>@RefSourceTr(pa.ReferenceSource)</strong></p>
+                        @if (pa.NegotiationMinPrice is > 0 && pa.NegotiationMaxPrice is > 0)
+                        {
+                            <p class="car-detail-ai-body small mb-3"><strong>Pazarlık aralığı:</strong> @pa.NegotiationMinPrice:N0 TL – @pa.NegotiationMaxPrice:N0 TL. @pa.NegotiationGuidance</p>
+                        }
+                    }
+                    <p class="car-detail-ai-body mb-3"><strong>Hibrit özet:</strong> @ShowOrDash(pa?.Summary ?? pi?.Summary)</p>
+                    <div class="row g-2 mb-3">
+                        @if (Model.MachineLearningConfigured && pa?.MlPerspective?.ReferencePrice is > 0)
+                        {
+                            <div class="col-md-6">
+                                <div class="p-2 rounded-3 border border-primary border-opacity-25 bg-primary bg-opacity-10">
+                                    <div class="small text-uppercase text-primary mb-1">ML (ayrı)</div>
+                                    <div class="fw-semibold text-white">@pa.MlPerspective.Label</div>
+                                    <div class="small">@MoneyOrDash(pa.MlPerspective.ReferencePrice) @(pa.MlPerspective.DifferencePercent.HasValue ? $"· %{pa.MlPerspective.DifferencePercent:N1}" : "")</div>
+                                </div>
+                            </div>
+                        }
+                        @if (pa?.MarketPerspective?.ReferencePrice is > 0)
+                        {
+                            <div class="col-md-6">
+                                <div class="p-2 rounded-3 border border-info border-opacity-25 bg-info bg-opacity-10">
+                                    <div class="small text-uppercase text-info mb-1">Piyasa (ayrı)</div>
+                                    <div class="fw-semibold text-white">@pa.MarketPerspective.Label</div>
+                                    <div class="small">@MoneyOrDash(pa.MarketPerspective.ReferencePrice) @(pa.MarketPerspective.DifferencePercent.HasValue ? $"· %{pa.MarketPerspective.DifferencePercent:N1}" : "")</div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                    @if (pa?.LlmAnalysis != null && pa.LlmAnalysis.UsedLlm)
+                    {
+                        <div class="p-3 rounded-3 border border-warning border-opacity-35 bg-warning bg-opacity-10">
+                            <div class="small text-uppercase text-warning mb-2">LLM yorumu (hibrit)</div>
+                            @if (!string.IsNullOrWhiteSpace(pa.LlmAnalysis.FormattedReport))
+                            {
+                                <div class="llm-price-report small">@Html.Raw(RenderLlmMarkdown(pa.LlmAnalysis.FormattedReport))</div>
+                            }
+                        </div>
+                    }
+                }
+
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        @if (risks.Count > 0)
+        {
+            <div class="fw-semibold text-white small mb-2">Dikkat edilmesi gerekenler</div>
+            <ul class="small car-detail-ai-list ps-3 mb-3">
+                @foreach (var r in risks.Take(5)) { <li>@r</li> }
+            </ul>
+        }
+        @if (positives.Count > 0)
+        {
+            <div class="fw-semibold text-white small mb-2">Olumlu faktörler</div>
+            <ul class="small car-detail-ai-list ps-3 mb-3">
+                @foreach (var f in positives.Take(5)) { <li>@f</li> }
+            </ul>
+        }
+    </div>
+</div>

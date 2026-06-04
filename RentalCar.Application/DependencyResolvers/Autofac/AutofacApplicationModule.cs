@@ -28,7 +28,20 @@ public class AutofacApplicationModule : Module
             .InstancePerLifetimeScope();
 
         builder.RegisterAssemblyTypes(infrastructureAssembly)
-            .Where(t => t.Name != "SmtpEmailSender")
+            .Where(t => t.Name != "SmtpEmailSender"
+                && t.Name != "AIService"
+                && t.Name != "AssistantBackedAiService"
+                && t.Name != "AiAssistantService"
+                && t.Name != "AiIntentResolver"
+                && t.Name != "AiAssistantComposer"
+                && t.Name != "CarPriceAnalysisService"
+                && t.Name != "MarketReferencePriceService"
+                && t.Name != "PriceAnalysisNarrativeService"
+                && t.Name != "CarPriceAnalysisOrchestrator"
+                && t.Name != "EngineScopedPriceAnalysisService"
+                && t.Name != "LlmChatCompletionClient"
+                && t.Name != "ListingDescriptionAssistantService"
+                && t.Name != "CarComparisonNarrativeService")
             .AsImplementedInterfaces()
             .InstancePerLifetimeScope();
     }

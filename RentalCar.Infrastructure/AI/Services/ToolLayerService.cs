@@ -3,6 +3,7 @@ using RentalCar.Application.Abstractions.AI;
 using RentalCar.Application.Abstractions.Services.Cars;
 using RentalCar.Application.AI.Models;
 using RentalCar.Application.Contracts.Cars;
+using RentalCar.Application.Contracts.Cars.PriceAnalysis;
 
 namespace RentalCar.AI.Services
 {
@@ -12,20 +13,20 @@ namespace RentalCar.AI.Services
         private readonly IRecommendationService _recommendationService;
         private readonly IFaqService _faqService;
         private readonly ICarInteractionService _carInteractionService;
-        private readonly ICarPriceInsightService _priceInsightService;
+        private readonly ICarPriceAnalysisService _priceAnalysisService;
 
         public ToolLayerService(
             IRentalService listingSearchService,
             IRecommendationService recommendationService,
             IFaqService faqService,
             ICarInteractionService carInteractionService,
-            ICarPriceInsightService priceInsightService)
+            ICarPriceAnalysisService priceAnalysisService)
         {
             _listingSearchService = listingSearchService;
             _recommendationService = recommendationService;
             _faqService = faqService;
             _carInteractionService = carInteractionService;
-            _priceInsightService = priceInsightService;
+            _priceAnalysisService = priceAnalysisService;
         }
 
         public string BuildToolDefinitionJson()
@@ -191,28 +192,30 @@ namespace RentalCar.AI.Services
                         };
                     }
 
-                    var insight = await _priceInsightService.AnalyzeAsync(
+                    var analysis = await _priceAnalysisService.AnalyzeAsync(
                         detail.Car,
                         detail.SimilarCars,
-                        AnalysisEngineType.Hybrid,
+                        reliabilityScore: null,
+                        includeNarrative: true,
                         cancellationToken);
-
-                    var naturalSummary = string.IsNullOrWhiteSpace(insight.Summary)
-                        ? $"{insight.PricePositionLabelTr}. Guven: {insight.ConfidenceScore}/100."
-                        : insight.Summary;
 
                     var payload = new
                     {
                         car_id = carId,
-                        summary = naturalSummary,
-                        position = insight.PricePositionLabelTr,
-                        listed_price = insight.ListedPrice,
-                        suggested_price = insight.SuggestedPrice,
-                        difference_percent = insight.DifferencePercent,
-                        confidence = insight.ConfidenceScore,
-                        comparable_count = insight.ComparableCarsCount,
-                        positive_factors = insight.PositiveFactors,
-                        negative_factors = insight.NegativeFactors
+                        summary = analysis.Summary,
+                        position = analysis.PriceLabel,
+                        listed_price = analysis.ListedPrice,
+                        reference_price = analysis.ReferencePrice,
+                        reference_source = analysis.ReferenceSource,
+                        predicted_price = analysis.PredictedPrice,
+                        market_median = analysis.MarketMedianPrice,
+                        negotiation_min = analysis.NegotiationMinPrice,
+                        negotiation_max = analysis.NegotiationMaxPrice,
+                        difference_percent = analysis.DifferencePercent,
+                        confidence = analysis.ConfidenceLevel.ToString(),
+                        comparable_count = analysis.SimilarListingCount,
+                        positive_factors = analysis.PositiveFactors,
+                        risk_factors = analysis.RiskFactors
                     };
 
                     return new ToolExecutionResult

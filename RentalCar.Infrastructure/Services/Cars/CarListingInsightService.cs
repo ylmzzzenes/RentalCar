@@ -7,6 +7,7 @@ using Microsoft.Extensions.Options;
 using RentalCar.Application.Abstractions.Services.Cars;
 using RentalCar.Application.Contracts.Cars;
 using RentalCar.AI.Configuration;
+using RentalCar.Infrastructure.AI;
 using RentalCar.Domain.Extensions;
 using RentalCar.Domain.Entities;
 using RentalCar.Infrastructure.Persistence.Context;
@@ -53,6 +54,11 @@ public sealed class CarListingInsightService : ICarListingInsightService
 
         var userContext = await BuildUserContextAsync(userId, carId, car, cancellationToken);
 
+        if (string.IsNullOrWhiteSpace(userId))
+        {
+            return FallbackInsights(car, userContext);
+        }
+
         if (string.IsNullOrWhiteSpace(_options.ApiKey))
         {
             return FallbackInsights(car, userContext);
@@ -60,7 +66,10 @@ public sealed class CarListingInsightService : ICarListingInsightService
 
         try
         {
-            var json = await CallLlmAsync(car, userContext, cancellationToken);
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            timeout.CancelAfter(TimeSpan.FromSeconds(1));
+
+            var json = await CallLlmAsync(car, userContext, timeout.Token);
             if (json is null)
                 return FallbackInsights(car, userContext);
 
@@ -166,10 +175,10 @@ public sealed class CarListingInsightService : ICarListingInsightService
 
             Kurallar:
             - "alinir_mi" ve "fiyat_degerlendirme" alanlarını mutlaka doldur.
-            - "neden" alanında hangi sinyallere dayandığını (fiyat, km, yaş, yakıt, satıcı tipi) kısaca yaz.
-            - Fiyatı ilan ve tahminle karşılaştır; çok yüksek/düşükse belirt.
-            - Fiyatı ilan, tahmin bandı ve piyasa kıyası ile değerlendir; güven skoru ve ilan kalitesine atıf yap.
-            - Alternatifler: benzer segmentte 1-2 mantıklı seçenek tarzı (model önerisi, somut başka ilan yok).
+            - "neden" alanında hangi sinyallere dayandığını (ilan fiyatı, tahmini_ai_fiyat, km, yıl, yakıt, satıcı tipi) kısaca yaz.
+            - Fiyatı yalnızca ilan_fiyat_tl ile tahmini_ai_fiyat arasında karşılaştır; çok yüksek/düşükse belirt.
+            - Başka ilan, benzer araç, piyasa ortalaması veya farklı yıl/km'deki araçlara referans verme.
+            - Alternatifler: genel segment/model önerisi (ör. aynı markanın farklı kasası); somut başka ilan veya ilan numarası yazma.
             - Türkçe, net, abartısız.
             """;
 
@@ -185,9 +194,9 @@ public sealed class CarListingInsightService : ICarListingInsightService
         };
 
         var client = _httpClientFactory.CreateClient();
-        client.Timeout = TimeSpan.FromSeconds(Math.Max(10, _options.TimeoutSeconds));
+        client.Timeout = TimeSpan.FromSeconds(2);
         using var request = new HttpRequestMessage(HttpMethod.Post, $"{_options.BaseUrl.TrimEnd('/')}/chat/completions");
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _options.ApiKey);
+        OpenAiRequestHeaders.Apply(request, _options);
         request.Content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json");
 
         using var response = await client.SendAsync(request, cancellationToken);
@@ -235,7 +244,7 @@ public sealed class CarListingInsightService : ICarListingInsightService
         var bullets = new List<string>();
         var listed = car.ListedPrice ?? 0;
         var mid = car.PredictedPriceMid ?? 0;
-        var priceAnalysis = "Fiyat karşılaştırması için yeterli veri yok; benzer ilanları inceleyin.";
+        var priceAnalysis = "Fiyat karşılaştırması için yeterli veri yok; ilan fiyatı ve tahmin değerini birlikte değerlendirin.";
         var purchase = "Karar için ekspertiz, hasar/km tutarlılığı ve resmi kayıt sorgusu önerilir.";
 
         if (listed > 0 && mid > 0)
@@ -261,7 +270,7 @@ public sealed class CarListingInsightService : ICarListingInsightService
             }
         }
         else
-            bullets.Add("Fiyat karşılaştırması için yeterli veri yok; benzer ilanları inceleyin.");
+            bullets.Add("Fiyat karşılaştırması için yeterli veri yok; ilan fiyatı ile tahmin değerini birlikte değerlendirin.");
 
         if (car.PredictedPriceMid is > 0 && listed > 0)
             bullets.Add($"Tahmini piyasa değeri (orta): {car.PredictedPriceMid:N0} TL.");
@@ -284,8 +293,8 @@ public sealed class CarListingInsightService : ICarListingInsightService
             Bullets = bullets,
             Alternatives = new List<string>
             {
-                "Aynı segmentte bir üst/alt kasa tipiyle karşılaştırın.",
-                "Benzer km ve yılda 2-3 ilan daha inceleyip fiyat dağılımına bakın."
+                "Aynı markanın farklı kasa veya motor seçeneklerini genel segment olarak değerlendirin.",
+                "Karar öncesi ekspertiz ve resmi kayıt sorgusu yapın."
             }
         };
     }

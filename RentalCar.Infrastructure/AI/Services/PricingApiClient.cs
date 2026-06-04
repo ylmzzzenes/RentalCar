@@ -25,16 +25,55 @@ public class PricingApiClient
         if (!response.IsSuccessStatusCode)
             throw new InvalidOperationException($"Tahmin API hatası: {(int)response.StatusCode} - {body}");
 
-        var data = JsonSerializer.Deserialize<PredictResponseDto>(body,
-            new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+        return ParsePredictResponse(body);
+    }
 
-        if (data is null)
-            throw new InvalidOperationException("Tahmin API boş yanıt döndü.");
+    private static PredictResponseDto ParsePredictResponse(string body)
+    {
+        using var doc = JsonDocument.Parse(body);
+        var root = doc.RootElement;
 
-        data.Prediction ??= data.Mid;
-        if (!data.Mid.HasValue && data.Prediction.HasValue)
-            data.Mid = data.Prediction;
+        if (root.TryGetProperty("prediction", out var predictionNode)
+            && predictionNode.ValueKind == JsonValueKind.Object)
+        {
+            var predicted = ReadDecimal(predictionNode, "predicted_price");
+            var low = ReadDecimal(predictionNode, "lower_bound");
+            var high = ReadDecimal(predictionNode, "upper_bound");
 
-        return data;
+            return new PredictResponseDto
+            {
+                Prediction = predicted,
+                Mid = predicted,
+                Low = low,
+                High = high
+            };
+        }
+
+        var flatPrediction = ReadDecimal(root, "prediction");
+        var mid = ReadDecimal(root, "mid") ?? flatPrediction;
+
+        if (mid is null)
+            throw new InvalidOperationException("Tahmin API geçerli fiyat yanıtı döndürmedi.");
+
+        return new PredictResponseDto
+        {
+            Prediction = flatPrediction ?? mid,
+            Mid = mid,
+            Low = ReadDecimal(root, "low") ?? ReadDecimal(root, "lower_bound"),
+            High = ReadDecimal(root, "high") ?? ReadDecimal(root, "upper_bound")
+        };
+    }
+
+    private static decimal? ReadDecimal(JsonElement element, string name)
+    {
+        if (!element.TryGetProperty(name, out var value))
+            return null;
+
+        return value.ValueKind switch
+        {
+            JsonValueKind.Number when value.TryGetDecimal(out var number) => number,
+            JsonValueKind.String when decimal.TryParse(value.GetString(), out var number) => number,
+            _ => null
+        };
     }
 }

@@ -1,5 +1,6 @@
-﻿using RentalCar.Application.Abstractions.Services.Cars;
+using RentalCar.Application.Abstractions.Services.Cars;
 using RentalCar.Application.Contracts.Cars;
+using RentalCar.Application.Contracts.Cars.PriceAnalysis;
 using RentalCar.Domain.Entities;
 
 namespace RentalCar.Application.Services.Cars;
@@ -9,21 +10,27 @@ public class CarDetailsPageService : ICarDetailsPageService
     private readonly ICarInteractionService _carInteractionService;
     private readonly ICarListingReliabilityService _listingReliabilityService;
     private readonly ICarListingInsightService _listingInsightService;
-    private readonly ICarPriceInsightService _priceInsightService;
+    private readonly IEngineScopedPriceAnalysisService _enginePriceAnalysis;
     private readonly ICarListingQualityService _listingQualityService;
+    private readonly IListingCompletenessService _listingCompletenessService;
+    private readonly ISellerQuestionService _sellerQuestionService;
 
     public CarDetailsPageService(
         ICarInteractionService carInteractionService,
         ICarListingReliabilityService listingReliabilityService,
         ICarListingInsightService listingInsightService,
-        ICarPriceInsightService priceInsightService,
-        ICarListingQualityService listingQualityService)
+        IEngineScopedPriceAnalysisService enginePriceAnalysis,
+        ICarListingQualityService listingQualityService,
+        IListingCompletenessService listingCompletenessService,
+        ISellerQuestionService sellerQuestionService)
     {
         _carInteractionService = carInteractionService;
         _listingReliabilityService = listingReliabilityService;
         _listingInsightService = listingInsightService;
-        _priceInsightService = priceInsightService;
+        _enginePriceAnalysis = enginePriceAnalysis;
         _listingQualityService = listingQualityService;
+        _listingCompletenessService = listingCompletenessService;
+        _sellerQuestionService = sellerQuestionService;
     }
 
     public async Task<CarDetailsPageResult?> BuildAsync(
@@ -44,12 +51,19 @@ public class CarDetailsPageService : ICarDetailsPageService
 
         var reliability = await _listingReliabilityService.CalculateAsync(result.Car, cancellationToken);
         var insights = await _listingInsightService.GetInsightsAsync(carId, currentUserId, cancellationToken);
-        var priceInsight = await _priceInsightService.AnalyzeAsync(
+        var priceBundle = await _enginePriceAnalysis.AnalyzeAsync(
             result.Car,
             result.SimilarCars,
+            reliability.Score,
             analysisEngine,
             cancellationToken);
+
+        var priceAnalysis = priceBundle.PriceAnalysis;
+        var priceInsight = priceBundle.PriceInsight
+            ?? PriceAnalysisLegacyMapper.ToInsight(priceAnalysis, analysisEngine);
         var listingQuality = await _listingQualityService.AnalyzeAsync(result.Car, cancellationToken);
+        var listingCompleteness = await _listingCompletenessService.AnalyzeAsync(result.Car, cancellationToken);
+        var sellerQuestions = await _sellerQuestionService.GenerateQuestionsAsync(result.Car, cancellationToken);
 
         return new CarDetailsPageResult
         {
@@ -74,8 +88,11 @@ public class CarDetailsPageService : ICarDetailsPageService
             ReliabilityFactors = isAdmin ? reliability.Factors : null,
             ListingInsights = insights,
             PriceInsight = priceInsight,
+            PriceAnalysis = priceAnalysis,
             SelectedAnalysisEngine = analysisEngine,
-            ListingQuality = listingQuality
+            ListingQuality = listingQuality,
+            ListingCompleteness = listingCompleteness,
+            SellerQuestions = sellerQuestions
         };
     }
 }

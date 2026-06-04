@@ -49,7 +49,7 @@ namespace RentalCar.AI.Services
                 return true;
             if (ContainsAny(n, "istanbul", "ankara", "izmir", "bursa", "antalya", "adana", "konya", "gaziantep"))
                 return true;
-            if (ContainsAny(n, "bmw", "mercedes", "audi", "toyota", "ford", "renault", "volkswagen", "vw", "honda", "hyundai", "fiat", "peugeot", "citroen", "opel", "nissan", "mazda", "kia", "dacia", "skoda", "seat", "cupra", "tesla"))
+            if (ContainsAny(n, "bmw", "mercedes", "audi", "toyota", "ford", "renault", "volkswagen", "vw", "honda", "hyundai", "fiat", "peugeot", "citroen", "opel", "nissan", "mazda", "kia", "dacia", "skoda", "seat", "cupra", "tesla", "leon", "octavia", "fabia"))
                 return true;
             if (ContainsAny(n, "corolla", "civic", "passat", "jetta", "polo", "clio", "megane", "egea", "focus", "fiesta"))
                 return true;

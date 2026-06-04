@@ -46,6 +46,34 @@ namespace RentalCar
 
             var app = builder.Build();
 
+            static string FirstConfigKey(IConfiguration config, params string[] keys)
+            {
+                foreach (var key in keys)
+                {
+                    var value = config[key];
+                    if (!string.IsNullOrWhiteSpace(value))
+                        return value.Trim();
+                }
+                return string.Empty;
+            }
+
+            var assistantKey = FirstConfigKey(
+                app.Configuration,
+                "Assistant:ApiKey",
+                "OpenAI:ApiKey",
+                "OpenRouter:ApiKey");
+            var assistantBase = app.Configuration["Assistant:BaseUrl"] ?? "https://api.groq.com/openai/v1";
+            var assistantModel = app.Configuration["Assistant:Model"] ?? "llama-3.3-70b-versatile";
+            if (string.IsNullOrWhiteSpace(assistantKey))
+                Log.Warning("AI assistant API key is not configured. Tool-only fallback will be used.");
+            else
+            {
+                var provider = assistantBase.Contains("groq.com", StringComparison.OrdinalIgnoreCase) ? "Groq"
+                    : assistantBase.Contains("openrouter", StringComparison.OrdinalIgnoreCase) ? "OpenRouter"
+                    : "Custom";
+                Log.Information("AI assistant: {Provider} model {Model}", provider, assistantModel);
+            }
+
             app.UseExceptionHandler("/Home/Error");
 
             if (!app.Environment.IsDevelopment())

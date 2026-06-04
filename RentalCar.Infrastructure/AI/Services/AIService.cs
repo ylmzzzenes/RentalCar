@@ -4,10 +4,13 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using RentalCar.Infrastructure.AI;
 using RentalCar.Infrastructure.AI.Models;
+using RentalCar.Infrastructure.AI.Services;
 using RentalCar.AI.Configuration;
 using RentalCar.Application.Abstractions.AI;
 using RentalCar.Application.AI.Models;
@@ -18,8 +21,9 @@ namespace RentalCar.AI.Services
     public class AIService : IAIService
     {
         private const int MaxToolRoundtrip = 2;
-        private readonly HttpClient _httpClient;
+        private readonly LlmChatCompletionClient _llmClient;
         private readonly OpenAiOptions _options;
+        private readonly IConfiguration _configuration;
         private readonly IIntentClassifier _intentClassifier;
         private readonly IConversationMemoryService _memoryService;
         private readonly IToolLayerService _toolLayerService;
@@ -28,8 +32,8 @@ namespace RentalCar.AI.Services
         private readonly ILogger<AIService> _logger;
 
         public AIService(
-            HttpClient httpClient,
-            IOptions<OpenAiOptions> options,
+            LlmChatCompletionClient llmClient,
+            IConfiguration configuration,
             IIntentClassifier intentClassifier,
             IConversationMemoryService memoryService,
             IToolLayerService toolLayerService,
@@ -37,14 +41,18 @@ namespace RentalCar.AI.Services
             IMemoryCache cache,
             ILogger<AIService> logger)
         {
-            _httpClient = httpClient;
-            _options = options.Value;
+            _llmClient = llmClient;
+            _logger = logger;
+            _configuration = configuration;
+            _options = LoadAssistantOptions(configuration);
             _intentClassifier = intentClassifier;
             _memoryService = memoryService;
             _toolLayerService = toolLayerService;
             _httpContextAccessor = httpContextAccessor;
             _cache = cache;
-            _logger = logger;
+
+            if (string.IsNullOrWhiteSpace(ResolveApiKey()))
+                _logger.LogWarning("AIService has no LLM API key configured.");
         }
 
         public async Task<AiCompletionResult> ReplyAsync(string userMessage, string sessionId, CancellationToken cancellationToken = default)
@@ -52,14 +60,13 @@ namespace RentalCar.AI.Services
             var intent = _intentClassifier.Classify(userMessage);
             ValidateInput(userMessage);
             EnsureRateLimit();
-            _httpClient.Timeout = TimeSpan.FromSeconds(Math.Max(5, _options.TimeoutSeconds));
 
             await _memoryService.AppendAsync(sessionId, "user", userMessage, cancellationToken);
 
             var history = await _memoryService.GetMessagesAsync(sessionId, cancellationToken);
             var messageList = BuildMessages(history, userMessage);
 
-            if (string.IsNullOrWhiteSpace(_options.ApiKey))
+            if (string.IsNullOrWhiteSpace(ResolveApiKey()))
             {
                 _logger.LogWarning("AI fallback active because API key is missing. PromptVersion: {PromptVersion}", _options.PromptVersion);
                 var fallback = await BuildToolOnlyFallbackAsync(intent, userMessage, cancellationToken);
@@ -74,9 +81,14 @@ namespace RentalCar.AI.Services
             {
                 firstPass = await CreateChatCompletionWithRetryAsync(messageList, toolDefsJson, true, cancellationToken);
             }
+            catch (InvalidOperationException ex) when (IsUnsupportedToolsError(ex))
+            {
+                _logger.LogWarning("Model {Model} does not support OpenAI tools; retrying without tool_choice.", _options.Model);
+                firstPass = await CreateChatCompletionWithRetryAsync(messageList, toolDefsJson, false, cancellationToken);
+            }
             catch (InvalidOperationException ex) when (ex.Message.Contains("invalid_api_key", StringComparison.OrdinalIgnoreCase))
             {
-                _logger.LogError(ex, "Invalid Groq API key. Falling back to tool-only response.");
+                _logger.LogError(ex, "Invalid API key. Falling back to tool-only response.");
                 var fallback = await BuildToolOnlyFallbackAsync(intent, userMessage, cancellationToken);
                 await _memoryService.AppendAsync(sessionId, "assistant", fallback.Message, cancellationToken);
                 fallback.Intent = intent;
@@ -86,6 +98,26 @@ namespace RentalCar.AI.Services
             var collectedCars = new List<ChatCarCard>();
             ChatFilterSuggestion? suggestedFilters = null;
             var answer = firstPass.Content;
+
+            if (firstPass.ToolCalls.Count == 0 &&
+                TryExtractToolCallFromText(firstPass.Content, out var embeddedTool, out var embeddedArgs))
+            {
+                _logger.LogInformation("Embedded tool JSON detected in model text; executing {Tool}.", embeddedTool);
+                var exec = await _toolLayerService.ExecuteAsync(embeddedTool, embeddedArgs, cancellationToken);
+                if (exec.Cars.Count > 0) collectedCars = exec.Cars;
+                if (exec.SuggestedFilters is not null) suggestedFilters = exec.SuggestedFilters;
+                answer = exec.Cars.Count > 0
+                    ? $"{exec.Cars.Count} uygun araç buldum. Kartlardan inceleyebilirsin."
+                    : "Bu kriterlerde araç bulamadım; marka veya modeli farklı yazmayı deneyebilirsin.";
+                await _memoryService.AppendAsync(sessionId, "assistant", answer, cancellationToken);
+                return new AiCompletionResult
+                {
+                    Message = answer,
+                    Intent = intent,
+                    Cars = collectedCars,
+                    SuggestedFilters = suggestedFilters
+                };
+            }
 
             var current = firstPass;
             var round = 0;
@@ -270,17 +302,26 @@ namespace RentalCar.AI.Services
                 payload["tool_choice"] = "auto";
             }
 
-            using var request = new HttpRequestMessage(HttpMethod.Post, $"{_options.BaseUrl.TrimEnd('/')}/chat/completions");
-            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _options.ApiKey);
-            request.Content = new StringContent(payload.ToJsonString(), Encoding.UTF8, "application/json");
-
-            _logger.LogInformation("Sending AI completion request. Model: {Model}, PromptVersion: {PromptVersion}, AllowTools: {AllowTools}",
+            var apiKey = ResolveApiKey();
+            _logger.LogInformation(
+                "Sending AI completion request. Model: {Model}, PromptVersion: {PromptVersion}, AllowTools: {AllowTools}",
                 _options.Model, _options.PromptVersion, allowTools);
-            using var response = await _httpClient.SendAsync(request, cancellationToken);
-            var raw = await response.Content.ReadAsStringAsync(cancellationToken);
-            if (!response.IsSuccessStatusCode)
+
+            var (statusCode, raw) = await _llmClient.PostPayloadAsync(
+                _options.BaseUrl,
+                apiKey,
+                payload.ToJsonString(),
+                _options.SiteUrl,
+                _options.AppName,
+                _options.TimeoutSeconds,
+                cancellationToken);
+
+            if (statusCode < 200 || statusCode >= 300)
             {
-                throw new InvalidOperationException($"LLM istegi basarisiz: {(int)response.StatusCode} - {raw}");
+                if (statusCode == 429)
+                    throw new InvalidOperationException(
+                        "OpenRouter ucretsiz model gunluk limiti doldu. Biraz bekleyin veya OpenRouter hesabiniza kredi ekleyin.");
+                throw new InvalidOperationException($"LLM istegi basarisiz: {statusCode} - {raw}");
             }
 
             using var doc = JsonDocument.Parse(raw);
@@ -498,6 +539,117 @@ namespace RentalCar.AI.Services
 
             return best;
         }
+
+        private static OpenAiOptions LoadAssistantOptions(IConfiguration configuration)
+        {
+            var options = new OpenAiOptions();
+            configuration.GetSection("Assistant").Bind(options);
+
+            if (string.IsNullOrWhiteSpace(options.Model))
+                options.Model = "llama-3.3-70b-versatile";
+            if (string.IsNullOrWhiteSpace(options.BaseUrl))
+                options.BaseUrl = "https://api.groq.com/openai/v1";
+
+            options.ApiKey = FirstNonEmpty(
+                options.ApiKey,
+                configuration["Assistant:ApiKey"],
+                configuration["OpenAI:ApiKey"],
+                Environment.GetEnvironmentVariable("GROQ_API_KEY"),
+                Environment.GetEnvironmentVariable("OPENAI_API_KEY"));
+
+            if (string.IsNullOrWhiteSpace(options.SiteUrl))
+                options.SiteUrl = configuration["OpenRouter:SiteUrl"] ?? "http://localhost:5221";
+            if (string.IsNullOrWhiteSpace(options.AppName))
+                options.AppName = configuration["OpenRouter:AppName"] ?? "CarSales";
+
+            return options;
+        }
+
+        private string ResolveApiKey() => _options.ApiKey;
+
+        private static bool TryExtractToolCallFromText(string content, out string toolName, out string argumentsJson)
+        {
+            toolName = string.Empty;
+            argumentsJson = "{}";
+            if (string.IsNullOrWhiteSpace(content))
+                return false;
+
+            var text = content.Trim();
+
+            if (text.StartsWith('['))
+            {
+                try
+                {
+                    using var outer = JsonDocument.Parse(text);
+                    foreach (var element in outer.RootElement.EnumerateArray())
+                    {
+                        if (element.TryGetProperty("text", out var textNode) && textNode.ValueKind == JsonValueKind.String)
+                        {
+                            text = textNode.GetString() ?? text;
+                            break;
+                        }
+                    }
+                }
+                catch
+                {
+                    // keep original text
+                }
+            }
+
+            text = text.Trim();
+            var start = text.IndexOf('{');
+            var end = text.LastIndexOf('}');
+            if (start < 0 || end <= start)
+                return false;
+
+            try
+            {
+                using var doc = JsonDocument.Parse(text[start..(end + 1)]);
+                var root = doc.RootElement;
+
+                if (root.TryGetProperty("tool", out var toolNode) && toolNode.ValueKind == JsonValueKind.String)
+                {
+                    toolName = toolNode.GetString() ?? string.Empty;
+                    if (root.TryGetProperty("arguments", out var argsNode))
+                        argumentsJson = argsNode.ValueKind == JsonValueKind.String
+                            ? argsNode.GetString() ?? "{}"
+                            : argsNode.GetRawText();
+                    return !string.IsNullOrWhiteSpace(toolName);
+                }
+
+                if (root.TryGetProperty("name", out var nameNode) && nameNode.ValueKind == JsonValueKind.String)
+                {
+                    toolName = nameNode.GetString() ?? string.Empty;
+                    if (root.TryGetProperty("arguments", out var argsNode))
+                        argumentsJson = argsNode.ValueKind == JsonValueKind.String
+                            ? argsNode.GetString() ?? "{}"
+                            : argsNode.GetRawText();
+                    return !string.IsNullOrWhiteSpace(toolName);
+                }
+            }
+            catch
+            {
+                return false;
+            }
+
+            return false;
+        }
+
+        private static string FirstNonEmpty(params string?[] values)
+        {
+            foreach (var value in values)
+            {
+                if (!string.IsNullOrWhiteSpace(value))
+                    return value.Trim();
+            }
+
+            return string.Empty;
+        }
+
+        private static bool IsUnsupportedToolsError(InvalidOperationException ex) =>
+            ex.Message.Contains("tool_choice", StringComparison.OrdinalIgnoreCase)
+            || ex.Message.Contains("tools", StringComparison.OrdinalIgnoreCase)
+                && ex.Message.Contains("support", StringComparison.OrdinalIgnoreCase);
 
         private class OpenAiResponse
         {

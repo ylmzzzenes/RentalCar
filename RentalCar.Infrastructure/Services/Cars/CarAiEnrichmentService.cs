@@ -1,4 +1,6 @@
+using Microsoft.Extensions.Options;
 using RentalCar.Application.Contracts.Cars;
+using RentalCar.Application.Services.Cars;
 using RentalCar.Application.Dtos.AI;
 using RentalCar.Application.Abstractions.Services.Cars;
 using RentalCar.Domain.Entities;
@@ -9,6 +11,7 @@ using RentalCar.AI.Configuration;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
+using RentalCar.Infrastructure.AI;
 using RentalCar.Infrastructure.AI.Services;
 
 namespace RentalCar.Infrastructure.Services.Cars;
@@ -20,16 +23,19 @@ public class CarAiEnrichmentService : ICarAiEnrichmentService
     private readonly ILogger<CarAiEnrichmentService> _logger;
     private readonly PricingApiClient _pricingApiClient;
     private readonly DescriptionService _descriptionService;
+    private readonly PriceAnalysisOptions _priceOptions;
 
     public CarAiEnrichmentService(
         IHttpClientFactory httpClientFactory,
         IOptions<OpenAiOptions> openAiOptions,
+        IOptions<PriceAnalysisOptions> priceOptions,
         ILogger<CarAiEnrichmentService> logger,
         PricingApiClient pricingApiClient,
         DescriptionService descriptionService)
     {
         _httpClientFactory = httpClientFactory;
         _openAiOptions = openAiOptions.Value;
+        _priceOptions = priceOptions.Value;
         _logger = logger;
         _pricingApiClient = pricingApiClient;
         _descriptionService = descriptionService;
@@ -44,37 +50,48 @@ public class CarAiEnrichmentService : ICarAiEnrichmentService
         var mid = fallbackMid;
         var low = fallbackLow;
         var high = fallbackHigh;
+        var usedMlApi = false;
 
-        try
-        {
-            var llm = await TryGetLlmPriceAsync(car, cancellationToken);
-            if (llm is not null)
-            {
-                mid = llm.Value.mid;
-                low = llm.Value.low;
-                high = llm.Value.high;
-            }
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "LLM fiyat tahmini basarisiz. Pricing API fallback uygulanacak.");
-        }
-
-        if (mid == fallbackMid && low == fallbackLow && high == fallbackHigh)
+        if (_priceOptions.MachineLearningEnabled)
         {
             try
             {
                 var predictRequest = MapCarToPredict(car);
                 var predict = await _pricingApiClient.PredictAsync(predictRequest, cancellationToken);
-                mid = predict.Mid ?? predict.Prediction ?? fallbackMid;
-                low = predict.Low ?? Math.Round(mid * 0.9m, 0);
-                high = predict.High ?? Math.Round(mid * 1.1m, 0);
+                var rawMid = predict.Mid ?? predict.Prediction;
+                if (rawMid is > 0)
+                {
+                    mid = rawMid.Value;
+                    low = predict.Low ?? Math.Round(mid * 0.9m, 0);
+                    high = predict.High ?? Math.Round(mid * 1.1m, 0);
+                    usedMlApi = true;
+                }
             }
-            catch
+            catch (Exception ex)
             {
-                // AI servisinde hata varsa fallback fiyatla devam ediyoruz.
+                _logger.LogWarning(ex, "ML fiyat tahmini basarisiz; LLM veya fallback kullanilacak.");
             }
         }
+
+        if (!usedMlApi)
+        {
+            try
+            {
+                var llm = await TryGetLlmPriceAsync(car, cancellationToken);
+                if (llm is not null)
+                {
+                    mid = llm.Value.mid;
+                    low = llm.Value.low;
+                    high = llm.Value.high;
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "LLM fiyat tahmini basarisiz; fallback fiyat kullaniliyor.");
+            }
+        }
+
+        (mid, low, high) = MlPricePresentation.Apply(mid, low, high, _priceOptions, applyStaleDataAdjustment: usedMlApi);
 
         var shortDescription = BuildFallbackShortDescription(car, mid);
         var fullDescription = BuildFallbackLongDescription(car);
@@ -130,6 +147,26 @@ public class CarAiEnrichmentService : ICarAiEnrichmentService
     {
         return new PredictRequestDto
         {
+            id = car.Id > 0 ? car.Id.ToString() : null,
+            brand = car.CatalogBrand ?? car.Brand,
+            model = car.CatalogModelName ?? car.Model,
+            series = car.Series,
+            version = car.TrimPackage,
+            year = car.ModelYear,
+            kilometer = car.OdometerKm,
+            fuel_type = car.FuelType.ToString(),
+            transmission = car.Transmission.ToString(),
+            body_type = car.BodyStyleLabel ?? car.BodyType.ToString(),
+            engine_volume = car.EngineDisplacementLiters,
+            engine_power = car.EnginePowerHp,
+            color = car.Color,
+            city = car.City,
+            seller_type = car.SellerType.ToString(),
+            tramer_amount = car.HasAccidentRecord == 1 ? car.TaxAmount : null,
+            description = FirstNonEmpty(car.FullDescription, car.ShortDescription, car.BodyWorkNotes),
+            price = car.ListedPrice.HasValue ? (double)car.ListedPrice.Value : null,
+            paint_changed_parts = CountBodyWorkParts(car.BodyWorkNotes),
+            painted_parts_count = CountBodyWorkParts(car.BodyWorkNotes),
             marka = car.CatalogBrand ?? car.Brand ?? "Bilinmiyor",
             model_adi = car.CatalogModelName ?? car.Model ?? "Bilinmiyor",
             paket = car.Series ?? car.TrimPackage ?? "Standard",
@@ -154,6 +191,28 @@ public class CarAiEnrichmentService : ICarAiEnrichmentService
             lt_100km = car.FuelConsumptionLPer100Km ?? 0.0,
             motorHacmi = car.EngineDisplacementLiters ?? 0.0
         };
+    }
+
+    private static double? CountBodyWorkParts(string? bodyWorkNotes)
+    {
+        if (string.IsNullOrWhiteSpace(bodyWorkNotes))
+            return null;
+
+        var separators = new[] { ',', ';', '/', '|', '+', '\n', '\r' };
+        return bodyWorkNotes
+            .Split(separators, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Length;
+    }
+
+    private static string? FirstNonEmpty(params string?[] values)
+    {
+        foreach (var value in values)
+        {
+            if (!string.IsNullOrWhiteSpace(value))
+                return value.Trim();
+        }
+
+        return null;
     }
 
     private static decimal CalculateFallbackPrice(Car car)
@@ -249,7 +308,7 @@ Kurallar:
         var client = _httpClientFactory.CreateClient();
         client.Timeout = TimeSpan.FromSeconds(Math.Max(5, _openAiOptions.TimeoutSeconds));
         using var request = new HttpRequestMessage(HttpMethod.Post, $"{_openAiOptions.BaseUrl.TrimEnd('/')}/chat/completions");
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _openAiOptions.ApiKey);
+        OpenAiRequestHeaders.Apply(request, _openAiOptions);
         request.Content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json");
 
         using var response = await client.SendAsync(request, cancellationToken);

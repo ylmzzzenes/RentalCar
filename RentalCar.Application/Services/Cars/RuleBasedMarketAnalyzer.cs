@@ -116,7 +116,7 @@ public sealed class RuleBasedMarketAnalyzer : IRuleBasedMarketAnalyzer
     {
         var factors = new List<string>();
         if (referencePrice is > 0 && listedPrice is > 0 && listedPrice <= referencePrice * 1.03m)
-            factors.Add("İlan fiyatı benzer ilan referansına yakın.");
+            factors.Add("İlan fiyatı referans tahmine yakın.");
         if (car.ModelYear.HasValue && car.OdometerKm.HasValue)
             factors.Add("Yıl ve kilometre bilgisi mevcut; kıyas güvenilirliği artar.");
         return factors;
@@ -126,19 +126,17 @@ public sealed class RuleBasedMarketAnalyzer : IRuleBasedMarketAnalyzer
     {
         var factors = new List<string>();
         if (referencePrice is > 0 && listedPrice is > 0 && listedPrice >= referencePrice * 1.10m)
-            factors.Add("İlan fiyatı benzer ilan referansının belirgin üzerinde.");
+            factors.Add("İlan fiyatı referans tahminin belirgin üzerinde.");
         if (listedPrice is null or <= 0)
-            factors.Add("Liste fiyatı eksik; piyasa kıyası zayıf.");
+            factors.Add("Liste fiyatı eksik; fiyat değerlendirmesi zayıf.");
         return factors;
     }
 
     private static IReadOnlyList<string> BuildRisks(Car car, decimal? listedPrice, decimal? referencePrice, int comparableCount)
     {
         var risks = new List<string>();
-        if (comparableCount < 3)
-            risks.Add("Benzer ilan sayısı düşük; referans fiyat belirsizliği yüksek.");
         if (referencePrice is null or <= 0)
-            risks.Add("Piyasa referansı üretilemedi; karar için daha fazla ilan gerekir.");
+            risks.Add("Referans fiyat üretilemedi; karar için ilan ve tahmin verilerini doğrulayın.");
         if (car.HasAccidentRecord == 1)
             risks.Add("Hasar kaydı bildirilmiş; ekspertiz önerilir.");
         if (listedPrice is > 0 && referencePrice is > 0 && listedPrice >= referencePrice * 1.15m)
@@ -156,12 +154,12 @@ public sealed class RuleBasedMarketAnalyzer : IRuleBasedMarketAnalyzer
     private static string BuildSummary(decimal? listedPrice, decimal? referencePrice, string labelTr, decimal? differencePercent)
     {
         if (listedPrice is not > 0 || referencePrice is not > 0)
-            return "Bu ilan için yeterli piyasa kıyası üretilemedi.";
+            return "Bu ilan için yeterli fiyat referansı üretilemedi.";
         return $"{labelTr}. İlan fiyatı referans fiyata göre yaklaşık %{Math.Round(Math.Abs(differencePercent ?? 0), 1)} fark gösteriyor.";
     }
 
     private static string BuildRuleExplanation(
         decimal? listedPrice, decimal? referencePrice, decimal? marketAverage, decimal? marketMedian,
         int comparableCarsCount, string labelTr) =>
-        $"İlan fiyatı {listedPrice?.ToString("N0") ?? "-"} TL. Referans {referencePrice?.ToString("N0") ?? "-"} TL (medyan {marketMedian?.ToString("N0") ?? "-"}, ortalama {marketAverage?.ToString("N0") ?? "-"}). Benzer ilan: {comparableCarsCount}. Durum: {labelTr}.";
+        $"İlan fiyatı {listedPrice?.ToString("N0") ?? "-"} TL. Referans tahmin {referencePrice?.ToString("N0") ?? "-"} TL. Durum: {labelTr}.";
 }

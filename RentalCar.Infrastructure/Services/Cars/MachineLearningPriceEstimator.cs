@@ -79,6 +79,26 @@ public sealed class MachineLearningPriceEstimator : IMachineLearningPriceEstimat
 
     private static PredictRequestDto MapCarToPredict(Car car) => new()
     {
+        id = car.Id > 0 ? car.Id.ToString() : null,
+        brand = car.CatalogBrand ?? car.Brand,
+        model = car.CatalogModelName ?? car.Model,
+        series = car.Series,
+        version = car.TrimPackage,
+        year = car.ModelYear,
+        kilometer = car.OdometerKm,
+        fuel_type = car.FuelType.ToString(),
+        transmission = car.Transmission.ToString(),
+        body_type = car.BodyStyleLabel ?? car.BodyType.ToString(),
+        engine_volume = car.EngineDisplacementLiters,
+        engine_power = car.EnginePowerHp,
+        color = car.Color,
+        city = car.City,
+        seller_type = car.SellerType.ToString(),
+        tramer_amount = car.HasAccidentRecord == 1 ? car.TaxAmount : null,
+        description = FirstNonEmpty(car.FullDescription, car.ShortDescription, car.BodyWorkNotes),
+        price = car.ListedPrice.HasValue ? (double)car.ListedPrice.Value : null,
+        paint_changed_parts = CountBodyWorkParts(car.BodyWorkNotes),
+        painted_parts_count = CountBodyWorkParts(car.BodyWorkNotes),
         marka = car.CatalogBrand ?? car.Brand ?? "Bilinmiyor",
         model_adi = car.CatalogModelName ?? car.Model ?? "Bilinmiyor",
         paket = car.Series ?? "Standard",
@@ -98,4 +118,26 @@ public sealed class MachineLearningPriceEstimator : IMachineLearningPriceEstimat
         lt_100km = (double)(car.FuelConsumptionLPer100Km ?? 0),
         motorHacmi = (double)(car.EngineDisplacementLiters ?? 0)
     };
+
+    private static double? CountBodyWorkParts(string? bodyWorkNotes)
+    {
+        if (string.IsNullOrWhiteSpace(bodyWorkNotes))
+            return null;
+
+        var separators = new[] { ',', ';', '/', '|', '+', '\n', '\r' };
+        return bodyWorkNotes
+            .Split(separators, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Length;
+    }
+
+    private static string? FirstNonEmpty(params string?[] values)
+    {
+        foreach (var value in values)
+        {
+            if (!string.IsNullOrWhiteSpace(value))
+                return value.Trim();
+        }
+
+        return null;
+    }
 }

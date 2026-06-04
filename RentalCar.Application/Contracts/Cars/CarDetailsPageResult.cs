@@ -1,4 +1,7 @@
-﻿using RentalCar.Application.Dtos.Cars;
+using RentalCar.Application.Contracts.Cars.ListingCompleteness;
+using RentalCar.Application.Contracts.Cars.PriceAnalysis;
+using RentalCar.Application.Contracts.Cars.SellerQuestions;
+using RentalCar.Application.Dtos.Cars;
 using RentalCar.Domain.Entities;
 using System;
 using System.Collections.Generic;
@@ -26,7 +29,10 @@ namespace RentalCar.Application.Contracts.Cars
         public int? CurrentUserRating { get; set; }
         public List<CarComment> Comments { get; set; } = new();
         public CarPriceInsightResult? PriceInsight { get; set; }
+        public PriceAnalysisResult? PriceAnalysis { get; set; }
         public AnalysisEngineType SelectedAnalysisEngine { get; set; } = AnalysisEngineType.Hybrid;
         public CarListingQualityResult? ListingQuality { get; set; }
+        public ListingCompletenessResult? ListingCompleteness { get; set; }
+        public SellerQuestionResult? SellerQuestions { get; set; }
     }
 }

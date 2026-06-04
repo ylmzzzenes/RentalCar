@@ -6,6 +6,7 @@ using Microsoft.Extensions.Options;
 using RentalCar.Application.Abstractions.Services.Cars;
 using RentalCar.Application.Contracts.Cars;
 using RentalCar.AI.Configuration;
+using RentalCar.Infrastructure.AI;
 using RentalCar.Domain.Entities;
 using RentalCar.Domain.Extensions;
 
@@ -43,34 +44,45 @@ public sealed class PriceInsightLlmComposer : IPriceInsightLlmComposer
             var facts = JsonSerializer.Serialize(new
             {
                 listed_price = ruleAnalysis.ListedPrice,
-                market_average = ruleAnalysis.MarketAveragePrice,
-                market_median = ruleAnalysis.MarketMedianPrice,
-                reference_price = ruleAnalysis.ReferencePrice,
+                reference_price = ruleAnalysis.ReferencePrice ?? ruleAnalysis.PredictedMidPrice,
+                predicted_min = ruleAnalysis.PredictedMinPrice,
+                predicted_mid = ruleAnalysis.PredictedMidPrice,
+                predicted_max = ruleAnalysis.PredictedMaxPrice,
                 difference_percent = ruleAnalysis.DifferencePercent,
                 position = ruleAnalysis.PricePositionLabelTr,
-                comparable_count = ruleAnalysis.ComparableCarsCount,
                 brand = car.CatalogBrand ?? car.Brand,
                 model = car.Model,
                 year = car.ModelYear,
                 km = car.OdometerKm,
                 fuel = car.FuelType.GetDisplayName(),
-                transmission = car.Transmission.GetDisplayName()
+                transmission = car.Transmission.GetDisplayName(),
+                condition = car.VehicleCondition.ToString(),
+                seller_type = car.SellerType.ToString()
             });
 
             const string systemPrompt =
                 "Sen ikinci el araç fiyat danışmanısın. ÖNEMLİ: Yeni fiyat tahmini yapma, sayıları değiştirme. " +
-                "Sana verilen sayısal piyasa analizini Türkçe yorumla. JSON dışında metin yazma.";
+                "Sadece verilen TEK ilanın yıl, km, ilan fiyatı ve referans/tahmin fiyatını yorumla. " +
+                "Başka ilan, benzer araç, piyasa ortalaması veya karşılaştırmalı ilan listesi kullanma veya yazma. " +
+                "Yıl ve km farklı olduğu için başka araçlara atıf yapma. JSON dışında metin yazma.";
 
             const string jsonSchema =
                 """{"aciklama":"2-3 cumle","satin_alma_onerisi":"1-2 cumle","olumlu":["madde"],"olumsuz":["madde"],"riskler":["madde"]}""";
 
             var userPrompt = $"""
-                Aşağıdaki sayısal analizi yorumla. Fiyat tahmini üretme.
+                Aşağıdaki TEK ilan verisini yorumla. Fiyat tahmini üretme.
+                Kurallar:
+                - Sadece bu aracın yıl, km, ilan fiyatı ve referans/tahmin fiyatını kullan.
+                - Başka ilan, benzer araç veya piyasa ortalamasından bahsetme.
+                - Referans fiyatı model/ML tahmini olarak düşün; başka ilan kıyası değildir.
                 Şema: {jsonSchema}
                 Veri: {facts}
                 """;
 
-            var raw = await CallLlmAsync(systemPrompt, userPrompt, cancellationToken);
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            timeout.CancelAfter(TimeSpan.FromSeconds(1));
+
+            var raw = await CallLlmAsync(systemPrompt, userPrompt, timeout.Token);
             if (string.IsNullOrWhiteSpace(raw))
                 return null;
 
@@ -108,9 +120,9 @@ public sealed class PriceInsightLlmComposer : IPriceInsightLlmComposer
         };
 
         var client = _httpClientFactory.CreateClient();
-        client.Timeout = TimeSpan.FromSeconds(Math.Max(10, _options.TimeoutSeconds));
+        client.Timeout = TimeSpan.FromSeconds(2);
         using var request = new HttpRequestMessage(HttpMethod.Post, $"{_options.BaseUrl.TrimEnd('/')}/chat/completions");
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _options.ApiKey);
+        OpenAiRequestHeaders.Apply(request, _options);
         request.Content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json");
 
         using var response = await client.SendAsync(request, cancellationToken);

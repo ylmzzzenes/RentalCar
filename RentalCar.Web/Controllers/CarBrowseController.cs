@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using RentalCar.Application.Abstractions.Services.Cars;
@@ -97,8 +97,14 @@ namespace RentalCar.Web.Controllers
         {
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
             var isAdmin = User.IsInRole("Admin");
+            var mlConfigured = _mlEstimator.IsConfigured;
             var defaultEngine = AnalysisEngineTypeExtensions.ParseOrDefault(_priceAnalysisOptions.Value.DefaultEngine);
+            if (defaultEngine == AnalysisEngineType.MachineLearning && !mlConfigured)
+                defaultEngine = AnalysisEngineType.Hybrid;
+
             var selectedEngine = AnalysisEngineTypeExtensions.ParseOrDefault(engine, defaultEngine);
+            if (selectedEngine == AnalysisEngineType.MachineLearning && !mlConfigured)
+                selectedEngine = AnalysisEngineType.Hybrid;
 
             var result = await _carDetailsPageService.BuildAsync(
                 id,
