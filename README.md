@@ -41,13 +41,6 @@ dotnet run --project RentalCar.Web
 
 Tarayıcı: **http://localhost:5221**
 
-### Varsayılan admin (seed)
-
-| Alan | Değer |
-|------|--------|
-| E-posta | `admin@enesyilmaz.com` |
-| Şifre | `Admin1234,` |
-
 İlk çalıştırmada `IdentitySeedData` kullanıcı ve örnek vitrin ilanlarını oluşturur.
 
 ## Yapılandırma
