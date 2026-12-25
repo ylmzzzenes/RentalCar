@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using RentalCar.Domain.Entities;
 using RentalCar.Infrastructure.Persistence.Context;
@@ -10,7 +11,6 @@ namespace RentalCar.Infrastructure.Identity;
 public static class IdentitySeedData
 {
     private const string AdminUser = "Admin";
-    private const string AdminPassword = "Admin1234,";
     private const string AdminEmail = "admin@enesyilmaz.com";
 
     public static async Task SeedAsync(IServiceProvider serviceProvider)
@@ -34,7 +34,8 @@ public static class IdentitySeedData
         }
 
         var user = await userManager.FindByNameAsync(AdminUser);
-        if (user == null)
+        var adminPassword = scopedProvider.GetRequiredService<IConfiguration>()["AdminSeed:Password"];
+        if (user == null && !string.IsNullOrWhiteSpace(adminPassword))
         {
             user = new AppUser
             {
@@ -44,10 +45,10 @@ public static class IdentitySeedData
                 PhoneNumber = "05458309222"
             };
 
-            await userManager.CreateAsync(user, AdminPassword);
+            await userManager.CreateAsync(user, adminPassword);
         }
 
-        if (!await userManager.IsInRoleAsync(user, "Admin"))
+        if (user != null && !await userManager.IsInRoleAsync(user, "Admin"))
         {
             await userManager.AddToRoleAsync(user, "Admin");
         }

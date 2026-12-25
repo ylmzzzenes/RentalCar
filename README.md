@@ -43,6 +43,12 @@ Tarayıcı: **http://localhost:5221**
 
 İlk çalıştırmada `IdentitySeedData` kullanıcı ve örnek vitrin ilanlarını oluşturur.
 
+Admin kullanıcısının oluşması için önce bir şifre belirleyin:
+
+```powershell
+dotnet user-secrets set "AdminSeed:Password" "<şifre>" --project RentalCar.Web
+```
+
 ## Yapılandırma
 
 | Bölüm | Açıklama |
